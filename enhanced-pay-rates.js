@@ -83,11 +83,26 @@
   save();alert('Pay rates saved.');window.openDirectorCrewProfileV758(id);
  };
  const oldOpenWage=window.openWageSetup;
+ function injectCustomRateEditor(){
+  const standard=byId('w_standard');
+  if(!standard)return false;
+  const root=standard.closest('#modalBody')||standard.closest('.modal-body')||standard.closest('.modal-content')||standard.closest('.card')||standard.parentElement.parentElement.parentElement;
+  if(!root||root.querySelector('.bwr-custom-rates'))return !!root;
+  const editor=document.createElement('div');
+  editor.innerHTML=rateEditor(currentUser());
+  const node=editor.firstElementChild;
+  const saveButton=[].slice.call(root.querySelectorAll('button')).find(function(btn){return /save wage setup/i.test(btn.textContent)||String(btn.getAttribute('onclick')||'').includes('saveWageSetup')});
+  if(saveButton&&saveButton.parentElement)saveButton.parentElement.parentElement.insertBefore(node,saveButton.parentElement);
+  else root.appendChild(node);
+  return true;
+ }
  if(typeof oldOpenWage==='function'){
   window.openWageSetup=function(){
    if(!(typeof isDirector==='function'&&isDirector()))return alert('Hourly rates are managed by a Director.');
-   const u=currentUser(),result=oldOpenWage.apply(this,arguments),host=byId('modalBody');
-   if(u&&host&&!host.querySelector('.bwr-custom-rates'))host.insertAdjacentHTML('beforeend',rateEditor(u));
+   const result=oldOpenWage.apply(this,arguments);
+   injectCustomRateEditor();
+   setTimeout(injectCustomRateEditor,50);
+   setTimeout(injectCustomRateEditor,250);
    return result;
   };
  }
