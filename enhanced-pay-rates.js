@@ -112,21 +112,6 @@
    return result;
   };
  }
- const oldTimesheet=window.hoursTimesheetHtml;
- if(typeof oldTimesheet==='function'){
-  window.hoursTimesheetHtml=function(u,p,isPrevious){
-   let html=oldTimesheet.apply(this,arguments);
-   const rows=(data.hours||[]).filter(function(x){return x.userId===u.id&&x.date>=p.start&&x.date<=p.end});
-   rows.forEach(function(x){
-    if(Array.isArray(x.segments)&&x.segments.length){
-     const detail=x.segments.map(function(s){return s.start+'–'+s.finish+': '+(s.rateLabelSnapshot||hourRateTypeLabel(s.rateType))+' ('+money(s.rateSnapshot)+'/hr)'}).join(' · ');
-     const needle=String(x.start||'')+' <span class="time-arrow">→</span> '+String(x.finish||'');
-     if(needle&&html.includes(needle))html=html.replace(needle,needle+'<div class="small bwr-rate-detail">'+escHtml(detail)+'</div>');
-    }
-   });
-   return html;
-  };
- }
  function exportRows(people,p){
   const rows=[];
   people.forEach(function(u){
@@ -153,25 +138,18 @@
  };
  function downloadRows(rows,filename){
   if(!rows.length)return alert('No hours to export for this pay period.');
-  const dailyMap={},monthMap={};
-  rows.forEach(function(r){
-   const dk=r.Crew+'|'+r.Date,mk=r.Crew+'|'+String(r.Date||'').slice(0,7);
-   if(!dailyMap[dk])dailyMap[dk]={Crew:r.Crew,Date:r.Date,DailyTotal:0,Hours:0};
-   dailyMap[dk].DailyTotal+=Number(r.Gross)||0;dailyMap[dk].Hours+=Number(r.Hours)||0;
-   if(!monthMap[mk])monthMap[mk]={Crew:r.Crew,Month:String(r.Date||'').slice(0,7),MonthlyTotal:0,Hours:0};
-   monthMap[mk].MonthlyTotal+=Number(r.Gross)||0;monthMap[mk].Hours+=Number(r.Hours)||0;
+  const output=rows.map(function(r){
+   const shift=String(r.Shift||'').split('–');
+   return {Date:r.Date||'','Time in':shift[0]||'','Time Out':shift[1]||'',Hours:Number(r.Hours)||0,Rate:String(r.RateType||'')+(r.HourlyRate!=null?' (£'+Number(r.HourlyRate).toFixed(2)+'/hr)':''),Amount:Number(r.Gross)||0,Job:r.Work||''};
   });
-  const daily=Object.values(dailyMap).map(function(x){x.DailyTotal=Number(x.DailyTotal.toFixed(2));x.Hours=Number(x.Hours.toFixed(2));return x}).sort(function(a,b){return a.Date.localeCompare(b.Date)||a.Crew.localeCompare(b.Crew)});
-  const monthly=Object.values(monthMap).map(function(x){x.MonthlyTotal=Number(x.MonthlyTotal.toFixed(2));x.Hours=Number(x.Hours.toFixed(2));return x}).sort(function(a,b){return a.Month.localeCompare(b.Month)||a.Crew.localeCompare(b.Crew)});
-  rows.forEach(function(r){r.DailyTotal=dailyMap[r.Crew+'|'+r.Date].DailyTotal;r.MonthlyTotal=monthMap[r.Crew+'|'+String(r.Date||'').slice(0,7)].MonthlyTotal});
+  const totalHours=output.reduce(function(n,r){return n+(Number(r.Hours)||0)},0);
+  const totalAmount=output.reduce(function(n,r){return n+(Number(r.Amount)||0)},0);
+  output.push({Date:'TOTAL','Time in':'','Time Out':'',Hours:Number(totalHours.toFixed(2)),Rate:'',Amount:Number(totalAmount.toFixed(2)),Job:''});
   if(window.XLSX){
-   const wb=XLSX.utils.book_new();
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Timesheet');
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(daily),'Daily Totals');
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(monthly),'Monthly Totals');
-   XLSX.writeFile(wb,filename+'.xlsx');
+   const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(output);
+   XLSX.utils.book_append_sheet(wb,ws,'Timesheet');XLSX.writeFile(wb,filename+'.xlsx');
   }else{
-   const csv=[Object.keys(rows[0]).join(','),...rows.map(function(r){return Object.values(r).map(function(v){return '"'+String(v).replaceAll('"','""')+'"'}).join(',')})].join('\n');
+   const csv=[Object.keys(output[0]).join(','),...output.map(function(r){return Object.values(r).map(function(v){return '"'+String(v).replaceAll('"','""')+'"'}).join(',')})].join('\n');
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=filename+'.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)
   }
  }
