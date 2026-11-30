@@ -75,7 +75,7 @@
     const unitText = unitCount(r) > 1 ? 'UNIT ' + String(unit.unitNumber).padStart(2, '0') : 'INDIVIDUAL ITEM';
     const url = qrUrl(unit.token);
     return '<article class="re-label">' +
-      '<header class="re-label-brand"><img src="./regency-logo.png" alt="Regency Events"><span>Ltd</span></header>' +
+      '<header class="re-label-brand"><img src="./regency-logo.png" alt="Regency Events"><svg class="re-label-flourish" viewBox="0 0 40 90" aria-hidden="true"><path d="M3 35 C18 32 28 20 31 3 C27 28 29 62 38 87" fill="none" stroke="#285b3b" stroke-width="3.2" stroke-linecap="round"/></svg></header>' +
       '<div class="re-label-main"><div class="re-label-copy"><h2>' + safeText(name) + '</h2><p>' + safeText(detail) + '</p></div>' +
       '<div class="re-label-qr"><div class="re-qr" data-qr="' + safeText(url) + '"></div></div></div>' +
       '<footer class="re-label-footer"><b>' + safeText(id) + '</b><span>' + safeText(unitText) + '</span></footer>' +
@@ -96,15 +96,15 @@
       '.toolbar button{background:#14532d;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700}' +
       '.sheet{display:grid;grid-template-columns:repeat(3,50mm);grid-auto-rows:50mm;gap:4mm;justify-content:center;padding:10mm 0}' +
       '.re-label{width:50mm;height:50mm;background:#050706;border:1mm solid ' + GREEN + ';border-radius:2.2mm;padding:2.2mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;position:relative}' +
-      '.re-label-brand{height:8mm;min-height:8mm;border-bottom:.45mm solid ' + GREEN + ';display:flex;align-items:center;justify-content:space-between;padding:0 1mm 1mm}' +
-      '.re-label-brand img{display:block;max-width:37mm;max-height:6.2mm;object-fit:contain;object-position:left center}' +
-      '.re-label-brand span{color:#fff;font-size:5pt;font-weight:700}' +
-      '.re-label-main{display:flex;align-items:center;gap:1.2mm;flex:1;min-height:0;padding:1.5mm 0}' +
+      '.re-label-brand{height:9mm;min-height:9mm;border-bottom:.45mm solid ' + GREEN + ';display:flex;align-items:center;justify-content:space-between;padding:0 .5mm 1mm;gap:1mm}' +
+      '.re-label-brand img{display:block;width:36mm;max-width:36mm;max-height:7mm;object-fit:contain;object-position:left center;filter:invert(1) hue-rotate(115deg) saturate(.75);mix-blend-mode:screen}' +
+      '.re-label-flourish{width:7mm;height:8mm;flex:none;overflow:visible}' +
+      '.re-label-main{display:flex;align-items:center;gap:1mm;flex:1;min-height:0;padding:1mm 0}' +
       '.re-label-copy{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden}' +
-      '.re-label-copy h2{font-size:10pt;line-height:1.05;margin:0 0 1.4mm;font-weight:800;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
-      '.re-label-copy p{font-size:5.5pt;line-height:1.15;margin:0;color:#d1d5db;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
-      '.re-label-qr{width:19mm;height:19mm;min-width:19mm;background:#fff;padding:1mm;border-radius:1mm;display:grid;place-items:center}' +
-      '.re-qr{width:17mm;height:17mm;display:grid;place-items:center}.re-qr img,.re-qr canvas{width:17mm!important;height:17mm!important;display:block}' +
+      '.re-label-copy h2{font-size:12.5pt;line-height:1.02;margin:0 0 1.2mm;font-weight:800;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.re-label-copy p{font-size:5.2pt;line-height:1.12;margin:0;color:#d1d5db;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.re-label-qr{width:18mm;height:18mm;min-width:18mm;background:#fff;padding:1mm;border-radius:1mm;display:grid;place-items:center}' +
+      '.re-qr{width:16mm;height:16mm;display:grid;place-items:center}.re-qr img,.re-qr canvas{width:16mm!important;height:16mm!important;display:block}' +
       '.re-label-footer{height:7mm;min-height:7mm;border-top:.45mm solid ' + GREEN + ';display:flex;align-items:center;justify-content:space-between;gap:1mm;padding:1mm 0 0;color:#fff}' +
       '.re-label-footer b{font-size:7pt;color:#6fbd83;letter-spacing:.2mm}.re-label-footer span{font-size:4.5pt;color:#d1d5db;white-space:nowrap}' +
       '.error{color:#991b1b;background:#fee2e2;padding:12px;margin:12px;font:14px Arial}' +
@@ -164,22 +164,7 @@
       button.addEventListener('click', () => window.__backstagePrintEquipmentLabels());
       sectionHead.appendChild(button);
     }
-    const actions = host.querySelector('.ep-content .ep-actions');
-    if (actions && !actions.querySelector('.re-print-selected')) {
-      const button = document.createElement('button');
-      button.className = 're-print-selected';
-      button.textContent = 'Print Label';
-      button.style.cssText = 'background:#14532d;border:1px solid #247044;color:#fff;border-radius:10px;padding:10px 13px;font-weight:750;width:auto';
-      button.addEventListener('click', () => {
-        const active = host.querySelector('.ep-list-item.active');
-        if (!active) return;
-        const match = (active.getAttribute('onclick') || '').match(/__epSelect\('([^']+)'\)/);
-        if (!match) return;
-        const entry = records().find(item => String(item.record.id) === String(match[1]));
-        if (entry) window.__backstagePrintEquipmentLabels(entry.category.key, entry.record.id);
-      });
-      actions.appendChild(button);
-    }
+
   }
   function showScannedEquipment() {
     const params = new URLSearchParams(window.location.search);
