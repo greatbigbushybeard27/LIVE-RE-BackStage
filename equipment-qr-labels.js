@@ -149,6 +149,12 @@
   function injectButtons() {
     const host = document.getElementById('equipment');
     if (!host) return;
+    let changed = false;
+    records().forEach(entry => {
+      const before = Array.isArray(entry.record.qrUnits) ? entry.record.qrUnits.length : 0;
+      if (ensureUnits(entry.record).length !== before) changed = true;
+    });
+    if (changed) saveData();
     const sectionHead = host.querySelector('.section-head');
     if (sectionHead && !sectionHead.querySelector('.re-print-all')) {
       const button = document.createElement('button');
@@ -167,11 +173,9 @@
       button.addEventListener('click', () => {
         const active = host.querySelector('.ep-list-item.active');
         if (!active) return;
-        const handler = window.__epEditSelected;
-        // The selected record is resolved from the visible profile heading and its active category.
-        const title = host.querySelector('.ep-title h2');
-        const name = title ? title.textContent : '';
-        const entry = records().find(item => String(item.record.name || item.record.title || '') === name);
+        const match = (active.getAttribute('onclick') || '').match(/__epSelect\('([^']+)'\)/);
+        if (!match) return;
+        const entry = records().find(item => String(item.record.id) === String(match[1]));
         if (entry) window.__backstagePrintEquipmentLabels(entry.category.key, entry.record.id);
       });
       actions.appendChild(button);
@@ -180,7 +184,8 @@
   function showScannedEquipment() {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('equipmentQr');
-    if (!token || document.getElementById('re-equipment-qr-view')) return;
+    if (!token) return true;
+    if (document.getElementById('re-equipment-qr-view')) return true;
     let match = null;
     records().some(entry => {
       const units = Array.isArray(entry.record.qrUnits) ? entry.record.qrUnits : [];
@@ -188,7 +193,7 @@
       if (unit) { match = { record: entry.record, category: entry.category, unit }; return true; }
       return false;
     });
-    if (!match) return;
+    if (!match) return false;
     const r = match.record, u = match.unit;
     const overlay = document.createElement('div');
     overlay.id = 're-equipment-qr-view';
@@ -210,6 +215,7 @@
       url.search = params.toString();
       history.replaceState({}, '', url.toString());
     });
+    return true;
   }
 
   function boot() {
@@ -221,10 +227,7 @@
     let attempts = 0;
     const timer = setInterval(function () {
       attempts++;
-      if (store()) {
-        showScannedEquipment();
-        clearInterval(timer);
-      }
+      if (store() && showScannedEquipment()) clearInterval(timer);
       if (attempts >= 20) clearInterval(timer);
     }, 300);
   }
