@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260">
+<rect width="1200" height="260" fill="#000"/>
+<g fill="#f7f7f7" font-family="Georgia, 'Times New Roman', serif" font-weight="400">
+<text x="20" y="164" font-size="142" letter-spacing="-5">Regency Events</text>
+<text x="945" y="224" font-size="48" font-family="Arial, sans-serif">Ltd</text>
+</g>
+<path d="M22 192 H950" stroke="#168b36" stroke-width="13" fill="none"/>
+<path d="M1035 166 C1112 155 1150 110 1182 10 C1150 125 1160 190 1194 252 C1140 214 1112 157 1108 93" fill="none" stroke="#168b36" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
