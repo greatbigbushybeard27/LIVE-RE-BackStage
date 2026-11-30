@@ -171,19 +171,12 @@
         // The selected record is resolved from the visible profile heading and its active category.
         const title = host.querySelector('.ep-title h2');
         const name = title ? title.textContent : '';
-        const all = records();
-        const record = all.find(item => String(item.name || item.title || '') === name);
-        if (record) window.__backstagePrintEquipmentLabels(categoryKeyForRecord(record), record.id);
+        const entry = records().find(item => String(item.record.name || item.record.title || '') === name);
+        if (entry) window.__backstagePrintEquipmentLabels(entry.category.key, entry.record.id);
       });
       actions.appendChild(button);
     }
   }
-  function categoryKeyForRecord(record) {
-    const d = store();
-    for (const category of CATEGORIES) if (Array.isArray(d && d[category.key]) && d[category.key].includes(record)) return category.key;
-    return null;
-  }
-
   function showScannedEquipment() {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('equipmentQr');
