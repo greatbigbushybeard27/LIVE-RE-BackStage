@@ -97,7 +97,7 @@
       '.sheet{display:grid;grid-template-columns:repeat(3,50mm);grid-auto-rows:50mm;gap:4mm;justify-content:center;padding:10mm 0}' +
       '.re-label{width:50mm;height:50mm;background:#050706;border:1mm solid ' + GREEN + ';border-radius:2.2mm;padding:2.2mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;position:relative}' +
       '.re-label-brand{height:9mm;min-height:9mm;border-bottom:.45mm solid ' + GREEN + ';display:flex;align-items:center;justify-content:space-between;padding:0 .5mm 1mm;gap:1mm}' +
-      '.re-label-brand img{display:block;width:36mm;max-width:36mm;max-height:7mm;object-fit:contain;object-position:left center;filter:invert(1) hue-rotate(115deg) saturate(.75);mix-blend-mode:screen}' +
+      '.re-label-brand img{display:block;width:36mm;max-width:36mm;max-height:7mm;object-fit:contain;object-position:left center;filter:invert(1) hue-rotate(180deg) saturate(.75);mix-blend-mode:screen}' +
       '.re-label-flourish{width:7mm;height:8mm;flex:none;overflow:visible}' +
       '.re-label-main{display:flex;align-items:center;gap:1mm;flex:1;min-height:0;padding:1mm 0}' +
       '.re-label-copy{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden}' +
