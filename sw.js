@@ -9,6 +9,7 @@ const CORE = [
   './customer-documents.js',
   './equipment-profiles.js',
   './equipment-qr-labels.js',
+  './regency-label-logo.svg',
   './manifest.webmanifest',
   './casual-induction.html',
   './regency-banner.png',
