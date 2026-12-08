@@ -23,7 +23,7 @@ function available(type,itemId,start,end,excludeId){
  const item=(external?data.dryHireExternalItems:data.items).find(x=>String(x.id)===String(itemId));
  if(!item)return 0;
  let base=external?Math.max(0,(Number(item.quantity)||0)-(Number(item.returnedQuantity)||0)):1;
- if(external&&!overlap(start,end,item.start,item.end))return 0;
+ if(external&&(!item.start||!item.end||start<item.start||end>item.end))return 0;
  if(!external&&(item.status==='Out'||item.jobId)){
   const jd=item.jobId?jobDates(item.jobId):null;
   if(!jd||!overlap(start,end,jd.start,jd.end))base=0;
