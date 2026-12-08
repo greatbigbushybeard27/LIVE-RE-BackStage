@@ -7,7 +7,7 @@
   const money = n => '£' + (Number(n)||0).toFixed(2);
   const date = d => d ? new Date(d+'T12:00:00').toLocaleDateString('en-GB') : 'Not set';
   function initDryHire(){
-    if(!window.data)return;
+    if(typeof data==='undefined'||!data)return;
     arr('dryHireSuppliers'); arr('dryHireSupplierOrders'); arr('dryHireExternalItems'); arr('dryHireBookings');
     data.dryHireSupplierOrders.forEach(o=>{o.lines=Array.isArray(o.lines)?o.lines:[];});
   }
@@ -86,6 +86,7 @@
     initDryHire();
     const main=document.querySelector('main');
     if(main&&!document.getElementById('dryHire')){const section=document.createElement('section');section.id='dryHire';section.className='hidden';main.appendChild(section);}
+    const notificationBadge=document.getElementById('navNotificationBadge');
     const nav=document.querySelector('.pwa-nav');
     if(nav){
       const notificationButton=nav.querySelector('[data-nav-page="notifications"]');
@@ -100,7 +101,7 @@
     if(header&&!document.getElementById('dryHireNotificationBell')){
       const bell=document.createElement('button');bell.type='button';bell.id='dryHireNotificationBell';bell.className='header-status';bell.style.cssText='min-width:42px;justify-content:center;font-size:20px';bell.setAttribute('aria-label','Notifications');bell.title='Notifications';bell.innerHTML='🔔';
       bell.onclick=()=>showPage('notifications');header.appendChild(bell);
-      const badge=document.getElementById('navNotificationBadge');if(badge)bell.appendChild(badge);
+      if(notificationBadge)bell.appendChild(notificationBadge);
     }
     if(typeof window.normalizeDataShape==='function'&&!window.normalizeDataShape.__dryHireWrapped){
       const original=window.normalizeDataShape;
