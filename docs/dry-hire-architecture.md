@@ -88,3 +88,34 @@ The module must not independently redefine the app's global owned-stock allocati
 - Whether hired-in inventory quantities represent a supplier's total available quantity, a quantity agreed for Regency, or quantities per supplier order/confirmation.
 
 These are intentionally left open rather than guessed.
+
+
+## Phase 2: customer quotations and bookings
+
+The feature branch now includes `dry-hire-bookings.js`, loaded by the service worker after `dry-hire.js`.
+
+Implemented workflow:
+- Create customer quotations with customer name, company, email, phone, customer/PO reference, hire dates, and notes.
+- Add owned equipment from `data.items`, hired-in equipment from `data.dryHireExternalItems`, or a mixture in one quote.
+- Customer hire rates are entered per unit per day. Hired-in supplier costs are taken from the linked supplier order line.
+- Show customer total, supplier cost, and gross margin for the requested inclusive hire period.
+- Quotes can be marked sent, confirmed, cancelled, or completed.
+- Only confirmed customer bookings reserve quantities. Confirmation checks overlapping date ranges and available quantities. Cancelling or completing a booking releases its reservation because availability is derived from active confirmed bookings.
+- Editing a confirmed booking rechecks availability while excluding that booking's existing reservation.
+- The booking collection is included in the existing Dry Hire cloud merge and cloud data score wrappers. No new Supabase table is introduced.
+
+Implementation defaults to review during functional testing:
+- Hire periods are counted inclusively, including both start and end dates.
+- Quotes do not reserve equipment until confirmed.
+- Customer pricing is entered on each quote line; owned equipment has no supplier cost, while hired-in equipment uses its supplier cost per unit per day.
+- The current first iteration uses the existing owned equipment catalogue (`data.items`) for owned AV assets. Other category-specific stock collections are not yet included in customer Dry Hire availability.
+- Existing owned equipment marked Out is treated as unavailable unless its linked job dates can be established and do not overlap the requested hire dates.
+
+Testing still required:
+- Browser preview and mobile layout.
+- Conflicting and overlapping date ranges, including partially returned supplier quantities.
+- Quote editing, confirmation, cancellation, and completion.
+- Offline use and two-device cloud sync.
+- Review supplier-order dates against customer hire dates and any preparation / return buffer requirements.
+
+Do not deploy or merge to `main` until these tests and the branch review are complete.
