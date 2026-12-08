@@ -23,17 +23,25 @@
   function dryHireOrderForm(){
     initDryHire();
     const suppliers=data.dryHireSuppliers;
-    openModal('<h2>New supplier hire order</h2><p class="muted">Add the equipment you are hiring in. Confirming the order adds it to the separate hired-in inventory, never to Regency-owned stock.</p><label>Supplier<select id="dh_order_supplier"><option value="">Select supplier</option>'+suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></label><label>Supplier order reference<input id="dh_order_ref" placeholder="Supplier reference"></label><div class="grid-2"><label>Hire starts<input id="dh_order_start" type="date"></label><label>Hire ends<input id="dh_order_end" type="date"></label></div><hr><h3>Equipment line</h3><label>Equipment description<input id="dh_line_name" placeholder="e.g. d&b Y7P speaker"></label><div class="grid-2"><label>Category<input id="dh_line_category" placeholder="Audio"></label><label>Quantity<input id="dh_line_qty" type="number" min="1" step="1" value="1"></label></div><div class="grid-2"><label>Cost per unit / day (£)<input id="dh_line_rate" type="number" min="0" step="0.01" value="0"></label><label>Supplier item reference<input id="dh_line_ref"></label></div><label>Line notes<textarea id="dh_line_notes"></textarea></label><div class="actions"><button onclick="dryHireCreateOrder()">Save draft order</button><button class="secondary" onclick="closeModal()">Cancel</button></div>');
+    openModal('<h2>New supplier hire order</h2><p class="muted">Add one or more equipment lines. Confirming the order adds the quantities to the separate hired-in inventory, never to Regency-owned stock.</p><label>Supplier<select id="dh_order_supplier"><option value="">Select supplier</option>'+suppliers.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></label><label>Supplier order reference<input id="dh_order_ref" placeholder="Supplier reference"></label><div class="grid-2"><label>Hire starts<input id="dh_order_start" type="date"></label><label>Hire ends<input id="dh_order_end" type="date"></label></div><hr><div class="section-head"><h3>Equipment lines</h3><button type="button" class="secondary" onclick="dryHireAddLine()">＋ Add line</button></div><div id="dh_order_lines"></div><div class="actions"><button onclick="dryHireCreateOrder()">Save draft order</button><button class="secondary" onclick="closeModal()">Cancel</button></div>');
+    dryHireAddLine();
+  }
+  function dryHireAddLine(){
+    const host=document.getElementById('dh_order_lines');if(!host)return;
+    const lineId=id('line-form');
+    const row=document.createElement('div');row.className='card dh-order-line';row.dataset.lineId=lineId;
+    row.innerHTML='<div class="section-head"><b>Equipment item</b><button type="button" class="secondary" onclick="this.closest(\'.dh-order-line\').remove()">Remove</button></div><label>Description<input class="dh-line-name" placeholder="e.g. d&b Y7P speaker"></label><div class="grid-2"><label>Category<input class="dh-line-category" placeholder="Audio"></label><label>Quantity<input class="dh-line-qty" type="number" min="1" step="1" value="1"></label></div><div class="grid-2"><label>Cost per unit / day (£)<input class="dh-line-rate" type="number" min="0" step="0.01" value="0"></label><label>Supplier item reference<input class="dh-line-ref"></label></div><label>Notes<textarea class="dh-line-notes"></textarea></label>';
+    host.appendChild(row);
   }
   function dryHireCreateOrder(){
     const supplierId=document.getElementById('dh_order_supplier').value;
-    const name=document.getElementById('dh_line_name').value.trim();
-    const qty=Math.floor(Number(document.getElementById('dh_line_qty').value));
     const start=document.getElementById('dh_order_start').value,end=document.getElementById('dh_order_end').value;
-    if(!supplierId||!name||!Number.isFinite(qty)||qty<1){alert('Choose a supplier, enter an equipment description and a valid quantity.');return;}
+    const rows=[...document.querySelectorAll('.dh-order-line')];
+    const lines=rows.map(row=>({id:id('supplier-line'),name:row.querySelector('.dh-line-name').value.trim(),category:row.querySelector('.dh-line-category').value.trim(),quantity:Math.floor(Number(row.querySelector('.dh-line-qty').value)),ratePerUnitDay:Math.max(0,Number(row.querySelector('.dh-line-rate').value)||0),supplierItemReference:row.querySelector('.dh-line-ref').value.trim(),notes:row.querySelector('.dh-line-notes').value.trim(),returnedQuantity:0}));
+    if(!supplierId||!lines.length||lines.some(l=>!l.name||!Number.isFinite(l.quantity)||l.quantity<1)){alert('Choose a supplier and complete a description and valid quantity for every equipment line.');return;}
     if(start&&end&&end<start){alert('The hire end date cannot be before the start date.');return;}
     const supplier=data.dryHireSuppliers.find(s=>s.id===supplierId);
-    const order={id:id('supplier-order'),supplierId,supplierName:supplier?.name||'',reference:document.getElementById('dh_order_ref').value.trim(),start,end,status:'Draft',lines:[{id:id('supplier-line'),name,category:document.getElementById('dh_line_category').value.trim(),quantity:qty,ratePerUnitDay:Math.max(0,Number(document.getElementById('dh_line_rate').value)||0),supplierItemReference:document.getElementById('dh_line_ref').value.trim(),notes:document.getElementById('dh_line_notes').value.trim(),returnedQuantity:0}],createdAt:new Date().toISOString(),createdBy:window.currentUserName?currentUserName():''};
+    const order={id:id('supplier-order'),supplierId,supplierName:supplier?.name||'',reference:document.getElementById('dh_order_ref').value.trim(),start,end,status:'Draft',lines,createdAt:new Date().toISOString(),createdBy:typeof currentUserName==='function'?currentUserName():''};
     data.dryHireSupplierOrders.push(order);save();closeModal();renderDryHire();
   }
   function dryHireConfirmOrder(orderId){
@@ -79,6 +87,7 @@
   window.dryHireSaveSupplier=dryHireSaveSupplier;
   window.dryHireOrderForm=dryHireOrderForm;
   window.dryHireCreateOrder=dryHireCreateOrder;
+  window.dryHireAddLine=dryHireAddLine;
   window.dryHireConfirmOrder=dryHireConfirmOrder;
   window.dryHireReturn=dryHireReturn;
   window.dryHireSaveReturn=dryHireSaveReturn;
