@@ -8,6 +8,7 @@
   const date = d => d ? new Date(d+'T12:00:00').toLocaleDateString('en-GB') : 'Not set';
   const hireDays = (start,end) => start&&end ? Math.max(1,Math.round((new Date(end+'T12:00:00')-new Date(start+'T12:00:00'))/86400000)+1) : 0;
   const orderTotal = order => (order.lines||[]).reduce((sum,line)=>sum+(Number(line.quantity)||0)*(Number(line.ratePerUnitDay)||0)*hireDays(order.start,order.end),0);
+  let dryHireBaseStockAvailable = null;
   function initDryHire(){
     if(typeof data==='undefined'||!data)return;
     arr('dryHireSuppliers'); arr('dryHireSupplierOrders'); arr('dryHireExternalItems'); arr('dryHireBookings');
@@ -91,7 +92,7 @@
     if(sourceType==='owned'){
       const item=(data.items||[]).find(x=>String(x.id)===String(itemId));
       if(!item)return 0;
-      const base=typeof stockAvailable==='function'?stockAvailable(item,start,'',end):Math.max(0,(Number(item.totalQty)||1)-(item.allocations||[]).reduce((n,a)=>n+(Number(a.qty)||0),0));
+      const base=typeof dryHireBaseStockAvailable==='function'?dryHireBaseStockAvailable(item,start,'',end):(typeof stockAvailable==='function'?stockAvailable(item,start,'',end):Math.max(0,(Number(item.totalQty)||1)-(item.allocations||[]).reduce((n,a)=>n+(Number(a.qty)||0),0)));
       return Math.max(0,base-dryHireReserved('owned',itemId,start,end,excludeBookingId));
     }
     if(sourceType==='external'){
@@ -251,6 +252,19 @@
   window.dryHireCancelBooking=dryHireCancelBooking;
   function installDryHireIntegration(){
     initDryHire();
+    // Make customer Dry Hire reservations visible to every existing stock availability check,
+    // so ordinary job allocations cannot take equipment already promised to a customer.
+    if(typeof window.stockAvailable==='function'&&!window.stockAvailable.__dryHireWrapped){
+      const originalStockAvailable=window.stockAvailable;
+      dryHireBaseStockAvailable=originalStockAvailable;
+      const wrappedStockAvailable=function(item,start='',excludeJobId='',endDate=''){
+        const base=originalStockAvailable.apply(this,arguments);
+        if(!item||!item.id||!start)return base;
+        return Math.max(0,base-dryHireReserved('owned',item.id,start,endDate||start));
+      };
+      wrappedStockAvailable.__dryHireWrapped=true;
+      window.stockAvailable=wrappedStockAvailable;
+    }
     const main=document.querySelector('main');
     if(main&&!document.getElementById('dryHire')){const section=document.createElement('section');section.id='dryHire';section.className='hidden';main.appendChild(section);}
     const notificationBadge=document.getElementById('navNotificationBadge');
