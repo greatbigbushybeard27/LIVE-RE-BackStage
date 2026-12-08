@@ -8,10 +8,12 @@
   const date = d => d ? new Date(d+'T12:00:00').toLocaleDateString('en-GB') : 'Not set';
   const hireDays = (start,end) => start&&end ? Math.max(1,Math.round((new Date(end+'T12:00:00')-new Date(start+'T12:00:00'))/86400000)+1) : 0;
   const orderTotal = order => (order.lines||[]).reduce((sum,line)=>sum+(Number(line.quantity)||0)*(Number(line.ratePerUnitDay)||0)*hireDays(order.start,order.end),0);
+  let dryHireBaseStockAvailable = null;
   function initDryHire(){
     if(typeof data==='undefined'||!data)return;
     arr('dryHireSuppliers'); arr('dryHireSupplierOrders'); arr('dryHireExternalItems'); arr('dryHireBookings');
     data.dryHireSupplierOrders.forEach(o=>{o.lines=Array.isArray(o.lines)?o.lines:[];});
+    data.dryHireBookings.forEach(b=>{b.lines=Array.isArray(b.lines)?b.lines:[];b.status=b.status||'Booked';});
   }
   function dryHireSupplierForm(){
     openModal('<h2>Add supplier</h2><label>Supplier name<input id="dh_supplier_name" required></label><label>Contact name<input id="dh_supplier_contact"></label><label>Email<input id="dh_supplier_email" type="email"></label><label>Phone<input id="dh_supplier_phone"></label><label>Notes<textarea id="dh_supplier_notes"></textarea></label><div class="actions"><button onclick="dryHireSaveSupplier()">Save supplier</button><button class="secondary" onclick="closeModal()">Cancel</button></div>');
@@ -74,12 +76,160 @@
     if(order&&order.lines){const line=order.lines.find(l=>l.id===item.supplierOrderLineId);if(line)line.returnedQuantity=item.returnedQuantity;if(order.lines.every(l=>Number(l.returnedQuantity||0)>=Number(l.quantity||0)))order.status='Returned';else if(order.lines.some(l=>Number(l.returnedQuantity||0)>0))order.status='Partially returned';}
     save();closeModal();renderDryHire();
   }
+
+  function dryHireDateOverlap(aStart,aEnd,bStart,bEnd){
+    return !!(aStart&&aEnd&&bStart&&bEnd&&aStart<=bEnd&&aEnd>=bStart);
+  }
+  function dryHireBookingIsActive(booking){
+    return !['Cancelled','Canceled','Complete','Closed'].includes(String(booking?.status||'Booked'));
+  }
+  function dryHireReserved(sourceType,itemId,start,end,excludeBookingId){
+    return (data.dryHireBookings||[]).filter(b=>String(b.id)!==String(excludeBookingId||'')&&dryHireBookingIsActive(b)&&dryHireDateOverlap(start,end,b.start,b.end))
+      .reduce((sum,b)=>sum+(b.lines||[]).filter(l=>l.sourceType===sourceType&&String(l.itemId)===String(itemId)).reduce((n,l)=>n+(Number(l.quantity)||0),0),0);
+  }
+  function dryHireAvailable(sourceType,itemId,start,end,excludeBookingId){
+    if(!start||!end||end<start)return 0;
+    if(sourceType==='owned'){
+      const item=(data.items||[]).find(x=>String(x.id)===String(itemId));
+      if(!item)return 0;
+      const base=typeof dryHireBaseStockAvailable==='function'?dryHireBaseStockAvailable(item,start,'',end):(typeof stockAvailable==='function'?stockAvailable(item,start,'',end):Math.max(0,(Number(item.totalQty)||1)-(item.allocations||[]).reduce((n,a)=>n+(Number(a.qty)||0),0)));
+      return Math.max(0,base-dryHireReserved('owned',itemId,start,end,excludeBookingId));
+    }
+    if(sourceType==='external'){
+      const item=(data.dryHireExternalItems||[]).find(x=>String(x.id)===String(itemId));
+      if(!item||start<String(item.start||'')||end>String(item.end||'')||Number(item.returnedQuantity||0)>=Number(item.quantity||0))return 0;
+      const base=Math.max(0,Number(item.quantity||0)-Number(item.returnedQuantity||0));
+      return Math.max(0,base-dryHireReserved('external',itemId,start,end,excludeBookingId));
+    }
+    return 0;
+  }
+  function dryHireAvailableItems(sourceType,start,end,excludeBookingId){
+    if(sourceType==='owned')return (data.items||[]).filter(x=>dryHireAvailable('owned',x.id,start,end,excludeBookingId)>0).map(x=>({id:x.id,name:x.name,category:x.category||'Uncategorised',available:dryHireAvailable('owned',x.id,start,end,excludeBookingId)}));
+    if(sourceType==='external')return (data.dryHireExternalItems||[]).filter(x=>dryHireAvailable('external',x.id,start,end,excludeBookingId)>0).map(x=>({id:x.id,name:x.name,category:x.category||'Uncategorised',supplierName:x.supplierName||'',available:dryHireAvailable('external',x.id,start,end,excludeBookingId)}));
+    return [];
+  }
+  function dryHireBookingForm(bookingId){
+    initDryHire();
+    const existing=data.dryHireBookings.find(b=>String(b.id)===String(bookingId))||null;
+    if(bookingId&&!existing)return alert('Customer booking not found.');
+    const b=existing||{id:id('dry-booking'),status:'Booked',lines:[]};
+    openModal('<h2>'+(existing?'Edit customer booking':'New customer booking')+'</h2>'+
+      '<label>Customer / organisation<input id="dh_booking_customer" value="'+esc(b.customer||'')+'" placeholder="Customer name" required></label>'+
+      '<div class="grid-2"><label>Email<input id="dh_booking_email" type="email" value="'+esc(b.email||'')+'"></label><label>Phone<input id="dh_booking_phone" value="'+esc(b.phone||'')+'"></label></div>'+
+      '<label>Booking reference<input id="dh_booking_ref" value="'+esc(b.reference||'')+'" placeholder="Optional customer reference"></label>'+
+      '<div class="grid-2"><label>Hire starts<input id="dh_booking_start" type="date" value="'+esc(b.start||'')+'" onchange="dryHireRefreshBookingLines()"></label><label>Hire ends<input id="dh_booking_end" type="date" value="'+esc(b.end||'')+'" onchange="dryHireRefreshBookingLines()"></label></div>'+
+      '<label>Equipment source<select id="dh_booking_pool" onchange="dryHireRefreshBookingLines()"><option value="both">Owned + hired-in equipment</option><option value="owned">Regency-owned only</option><option value="external">Hired-in only</option></select></label>'+
+      '<p class="small muted">Choose the source for each line. Availability is checked against the matching inventory and overlapping dates.</p>'+
+      '<div class="section-head"><h3>Equipment required</h3><button type="button" class="secondary" onclick="dryHireAddBookingLine()">＋ Add line</button></div>'+
+      '<div id="dh_booking_lines"></div>'+
+      '<label>Booking notes<textarea id="dh_booking_notes">'+esc(b.notes||'')+'</textarea></label>'+
+      '<div class="actions"><button onclick="dryHireSaveBooking(\''+esc(b.id)+'\')">Save booking</button>'+(existing?'<button class="danger" onclick="dryHireCancelBooking(\''+esc(b.id)+'\')">Cancel booking</button>':'')+'<button class="secondary" onclick="closeModal()">Close</button></div>');
+    document.getElementById('dh_booking_pool').value=b.sourcePool||'both';
+    window._dryHireBookingEditingId=b.id;
+    dryHireRenderBookingLines(existing?b.lines:[]);
+  }
+  function dryHireRenderBookingLines(lines){
+    const host=document.getElementById('dh_booking_lines');if(!host)return;
+    host.innerHTML='';
+    (lines&&lines.length?lines:[{sourceType:document.getElementById('dh_booking_pool')?.value==='external'?'external':'owned',itemId:'',quantity:1}]).forEach(line=>dryHireAddBookingLine(line));
+  }
+  function dryHireAddBookingLine(line){
+    const host=document.getElementById('dh_booking_lines');if(!host)return;
+    line=line||{sourceType:document.getElementById('dh_booking_pool')?.value==='external'?'external':'owned',itemId:'',quantity:1};
+    const row=document.createElement('div');row.className='card dh-booking-line';row.style.margin='8px 0';row.dataset.lineId=id('booking-line');
+    row.innerHTML='<div class="section-head"><b>Equipment line</b><button type="button" class="secondary" onclick="this.closest(\'.dh-booking-line\').remove()">Remove</button></div>'+
+      '<label>Inventory source<select class="dh-booking-source" onchange="dryHireRefreshBookingLine(this.closest(\'.dh-booking-line\'))"><option value="owned">Regency-owned</option><option value="external">Hired-in</option></select></label>'+
+      '<label>Equipment<select class="dh-booking-item"></select></label>'+
+      '<div class="grid-2"><label>Quantity<input class="dh-booking-qty" type="number" min="1" step="1" value="'+Math.max(1,Number(line.quantity)||1)+'"></label><div class="small muted dh-booking-availability" style="padding-top:24px"></div></div>';
+    host.appendChild(row);
+    const pool=document.getElementById('dh_booking_pool')?.value||'both';
+    const source=row.querySelector('.dh-booking-source');
+    if(pool==='owned')source.value='owned';
+    else if(pool==='external')source.value='external';
+    else source.value=line.sourceType==='external'?'external':'owned';
+    if(pool!=='both')source.disabled=true;
+    row.dataset.selectedItemId=line.itemId||'';
+    dryHireRefreshBookingLine(row);
+  }
+  function dryHireRefreshBookingLine(row){
+    if(!row)return;
+    const start=document.getElementById('dh_booking_start')?.value||'',end=document.getElementById('dh_booking_end')?.value||'';
+    const pool=document.getElementById('dh_booking_pool')?.value||'both';
+    const sourceSelect=row.querySelector('.dh-booking-source');
+    if(sourceSelect){
+      if(pool==='owned')sourceSelect.value='owned';
+      else if(pool==='external')sourceSelect.value='external';
+      sourceSelect.disabled=pool!=='both';
+    }
+    const source=sourceSelect?.value||'owned';
+    const select=row.querySelector('.dh-booking-item');if(!select)return;
+    const previous=row.dataset.selectedItemId||select.value||'';
+    const items=dryHireAvailableItems(source,start,end,window._dryHireBookingEditingId);
+    select.innerHTML='<option value="">Select available equipment</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.category)+(source==='external'?' · '+esc(x.supplierName):'')+' · '+x.available+' available</option>').join('');
+    if(items.some(x=>String(x.id)===String(previous)))select.value=previous;
+    row.dataset.selectedItemId=select.value||'';
+    select.onchange=()=>{row.dataset.selectedItemId=select.value;dryHireUpdateBookingAvailability(row)};
+    dryHireUpdateBookingAvailability(row);
+  }
+  function dryHireUpdateBookingAvailability(row){
+    if(!row)return;
+    const source=row.querySelector('.dh-booking-source')?.value||'owned',itemId=row.querySelector('.dh-booking-item')?.value||'';
+    const start=document.getElementById('dh_booking_start')?.value||'',end=document.getElementById('dh_booking_end')?.value||'';
+    const available=itemId?dryHireAvailable(source,itemId,start,end,window._dryHireBookingEditingId):0;
+    const label=row.querySelector('.dh-booking-availability');if(label)label.textContent=itemId?(available+' available for these dates'):'Select dates and equipment';
+    const qty=row.querySelector('.dh-booking-qty');if(qty){qty.max=String(available);if(Number(qty.value)>available)qty.value=String(available||1);}
+  }
+  function dryHireRefreshBookingLines(){
+    document.querySelectorAll('#dh_booking_lines .dh-booking-line').forEach(row=>dryHireRefreshBookingLine(row));
+  }
+  function dryHireSaveBooking(bookingId){
+    const customer=document.getElementById('dh_booking_customer')?.value.trim()||'';
+    const start=document.getElementById('dh_booking_start')?.value||'',end=document.getElementById('dh_booking_end')?.value||'';
+    if(!customer)return alert('Enter the customer or organisation name.');
+    if(!start||!end)return alert('Enter both hire dates.');
+    if(end<start)return alert('Hire end date cannot be before the start date.');
+    const rows=[...document.querySelectorAll('#dh_booking_lines .dh-booking-line')];
+    if(!rows.length)return alert('Add at least one equipment line.');
+    const lines=rows.map(row=>({sourceType:row.querySelector('.dh-booking-source').value,itemId:row.querySelector('.dh-booking-item').value,quantity:Math.floor(Number(row.querySelector('.dh-booking-qty').value)||0)}));
+    if(lines.some(l=>!l.itemId||l.quantity<1))return alert('Select equipment and a valid quantity for every line.');
+    const merged=new Map();
+    lines.forEach(l=>{const key=l.sourceType+'|'+l.itemId;merged.set(key,(merged.get(key)||0)+l.quantity)});
+    const cleanLines=[...merged.entries()].map(([key,quantity])=>{const [sourceType,itemId]=key.split('|');return {sourceType,itemId,quantity}});
+    for(const line of cleanLines){
+      const available=dryHireAvailable(line.sourceType,line.itemId,start,end,bookingId);
+      if(line.quantity>available){
+        const item=line.sourceType==='owned'?(data.items||[]).find(x=>String(x.id)===String(line.itemId)):(data.dryHireExternalItems||[]).find(x=>String(x.id)===String(line.itemId));
+        return alert((item?.name||'Selected equipment')+' has only '+available+' available for '+start+' to '+end+'. The booking has not been saved.');
+      }
+    }
+    let booking=data.dryHireBookings.find(b=>String(b.id)===String(bookingId));
+    if(!booking){booking={id:bookingId||id('dry-booking'),createdAt:new Date().toISOString()};data.dryHireBookings.push(booking);}
+    booking.customer=customer;booking.email=document.getElementById('dh_booking_email')?.value.trim()||'';
+    booking.phone=document.getElementById('dh_booking_phone')?.value.trim()||'';
+    booking.reference=document.getElementById('dh_booking_ref')?.value.trim()||'';
+    booking.start=start;booking.end=end;booking.sourcePool=document.getElementById('dh_booking_pool')?.value||'both';
+    booking.notes=document.getElementById('dh_booking_notes')?.value.trim()||'';
+    booking.lines=cleanLines.map(line=>{
+      const item=line.sourceType==='owned'?(data.items||[]).find(x=>String(x.id)===String(line.itemId)):(data.dryHireExternalItems||[]).find(x=>String(x.id)===String(line.itemId));
+      return {...line,nameSnapshot:item?.name||'Equipment',categorySnapshot:item?.category||'',supplierName:item?.supplierName||'',supplierOrderId:item?.supplierOrderId||''};
+    });
+    booking.status='Booked';booking.updatedAt=new Date().toISOString();booking.updatedBy=typeof currentUserName==='function'?currentUserName():'';
+    save();closeModal();renderDryHire();
+  }
+  function dryHireCancelBooking(bookingId){
+    const booking=data.dryHireBookings.find(b=>String(b.id)===String(bookingId));if(!booking)return;
+    if(!confirm('Cancel this customer booking? Its reserved quantities will be released.'))return;
+    booking.status='Cancelled';booking.cancelledAt=new Date().toISOString();booking.updatedAt=booking.cancelledAt;
+    save();closeModal();renderDryHire();
+  }
+
   function renderDryHire(){
     initDryHire();
     const el=document.getElementById('dryHire');if(!el)return;
     const suppliers=data.dryHireSuppliers,orders=data.dryHireSupplierOrders,items=data.dryHireExternalItems;
     const out=items.reduce((n,x)=>n+Math.max(0,Number(x.quantity)-Number(x.returnedQuantity||0)),0);
-    el.innerHTML='<div class="card"><div class="section-head"><div><h2 style="margin:0">Dry Hire</h2><div class="muted">Supplier orders and hired-in equipment, kept separate from owned stock.</div></div><button onclick="dryHireOrderForm()">＋ Supplier order</button></div><div class="detail-stat-grid"><div class="detail-stat"><b>'+orders.length+'</b><span>Supplier orders</span></div><div class="detail-stat"><b>'+items.length+'</b><span>Hired-in lines</span></div><div class="detail-stat"><b>'+out+'</b><span>Items still on hire</span></div></div><div class="actions"><button class="secondary" onclick="dryHireSupplierForm()">＋ Add supplier</button><button class="secondary" onclick="dryHireOrderForm()">＋ New hire order</button></div></div>'+
+    el.innerHTML='<div class="card"><div class="section-head"><div><h2 style="margin:0">Dry Hire</h2><div class="muted">Supplier orders and hired-in equipment, kept separate from owned stock.</div></div><div class="actions"><button onclick="dryHireBookingForm()">＋ Customer booking</button><button class="secondary" onclick="dryHireOrderForm()">＋ Supplier order</button></div></div><div class="detail-stat-grid"><div class="detail-stat"><b>'+orders.length+'</b><span>Supplier orders</span></div><div class="detail-stat"><b>'+items.length+'</b><span>Hired-in lines</span></div><div class="detail-stat"><b>'+out+'</b><span>Items still on hire</span></div></div><div class="actions"><button class="secondary" onclick="dryHireSupplierForm()">＋ Add supplier</button><button class="secondary" onclick="dryHireOrderForm()">＋ New hire order</button></div></div>'+
+    '<div class="card"><div class="section-head"><h3>Customer bookings</h3><button class="secondary" onclick="dryHireBookingForm()">＋ New booking</button></div>'+(data.dryHireBookings.length?data.dryHireBookings.slice().reverse().map(b=>'<div class="multi-row" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(b.customer||'Customer')+'</b><div class="muted">'+date(b.start)+' to '+date(b.end)+' · '+esc(b.reference||'No reference')+'</div><div class="small">'+(b.lines||[]).map(l=>esc(l.nameSnapshot||'Equipment')+' × '+l.quantity+' · '+(l.sourceType==='owned'?'Regency-owned':'Hired-in')).join('<br>')+'</div><span class="badge">'+esc(b.status||'Booked')+'</span></div>'+(dryHireBookingIsActive(b)?'<button class="secondary" onclick="dryHireBookingForm(\''+esc(b.id)+'\')">Edit</button>':'')+'</div>').join(''):'<div class="empty">No customer bookings yet. Create a booking to reserve owned or hired-in equipment.</div>')+'</div>' +
     '<div class="card"><h3>Hired-in inventory</h3>'+ (items.length?items.map(x=>{const remaining=Math.max(0,Number(x.quantity)-Number(x.returnedQuantity||0));return '<div class="multi-row" style="align-items:flex-start"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="muted">'+esc(x.supplierName)+' · '+esc(x.category||'Uncategorised')+'</div><div class="small muted">Order: '+esc((orders.find(o=>o.id===x.supplierOrderId)||{}).reference||x.supplierOrderId)+' · '+date(x.start)+' to '+date(x.end)+'</div><div class="small">Quantity: '+x.quantity+' · Returned: '+(x.returnedQuantity||0)+' · Outstanding: <b>'+remaining+'</b></div><span class="badge">'+esc(x.status)+'</span></div>'+(remaining?'<button class="secondary" onclick="dryHireReturn(\''+esc(x.id)+'\')">Return</button>':'')+'</div>';}).join(''):'<div class="empty">No hired-in equipment yet. Confirm a supplier hire order to populate this inventory.</div>')+'</div>'+
     '<div class="card"><h3>Supplier orders</h3>'+(orders.length?orders.slice().reverse().map(o=>'<div class="multi-row" style="align-items:flex-start"><div style="flex:1"><b>'+esc(o.supplierName)+'</b><div class="muted">'+esc(o.reference||'No supplier reference')+' · '+date(o.start)+' to '+date(o.end)+'</div><div class="small">'+o.lines.map(l=>esc(l.name)+' × '+l.quantity+' · '+money((Number(l.quantity)||0)*(Number(l.ratePerUnitDay)||0)*hireDays(o.start,o.end))).join('<br>')+'</div><div class="small"><b>Estimated supplier cost: '+money(orderTotal(o))+'</b> · '+hireDays(o.start,o.end)+' hire day(s)</div><span class="badge">'+esc(o.status)+'</span></div>'+(o.status==='Draft'?'<button onclick="dryHireConfirmOrder(\''+esc(o.id)+'\')">Confirm order</button>':'')+'</div>').join(''):'<div class="empty">No supplier orders created yet.</div>')+'</div>'+
     '<div class="card"><div class="section-head"><h3>Suppliers</h3><button class="secondary" onclick="dryHireSupplierForm()">＋ Add</button></div>'+(suppliers.length?suppliers.map(s=>'<div class="multi-row"><div style="flex:1"><b>'+esc(s.name)+'</b><div class="muted">'+esc(s.contact||'')+' '+esc(s.email||'')+'</div></div></div>').join(''):'<div class="empty">No suppliers added yet.</div>')+'</div>';
@@ -94,8 +244,27 @@
   window.dryHireConfirmOrder=dryHireConfirmOrder;
   window.dryHireReturn=dryHireReturn;
   window.dryHireSaveReturn=dryHireSaveReturn;
+  window.dryHireBookingForm=dryHireBookingForm;
+  window.dryHireAddBookingLine=dryHireAddBookingLine;
+  window.dryHireRefreshBookingLines=dryHireRefreshBookingLines;
+  window.dryHireRefreshBookingLine=dryHireRefreshBookingLine;
+  window.dryHireSaveBooking=dryHireSaveBooking;
+  window.dryHireCancelBooking=dryHireCancelBooking;
   function installDryHireIntegration(){
     initDryHire();
+    // Make customer Dry Hire reservations visible to every existing stock availability check,
+    // so ordinary job allocations cannot take equipment already promised to a customer.
+    if(typeof window.stockAvailable==='function'&&!window.stockAvailable.__dryHireWrapped){
+      const originalStockAvailable=window.stockAvailable;
+      dryHireBaseStockAvailable=originalStockAvailable;
+      const wrappedStockAvailable=function(item,start='',excludeJobId='',endDate=''){
+        const base=originalStockAvailable.apply(this,arguments);
+        if(!item||!item.id||!start)return base;
+        return Math.max(0,base-dryHireReserved('owned',item.id,start,endDate||start));
+      };
+      wrappedStockAvailable.__dryHireWrapped=true;
+      window.stockAvailable=wrappedStockAvailable;
+    }
     const main=document.querySelector('main');
     if(main&&!document.getElementById('dryHire')){const section=document.createElement('section');section.id='dryHire';section.className='hidden';main.appendChild(section);}
     const notificationBadge=document.getElementById('navNotificationBadge');
