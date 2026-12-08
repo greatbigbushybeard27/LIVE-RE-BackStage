@@ -1,6 +1,6 @@
 # Dry Hire Module Architecture
 
-Status: Phase 1 architecture, isolated from the live application.
+Status: Phase 2 customer quotation and booking implementation on `feature/dry-hire-module`. The Phase 1 supplier inventory foundation was merged to `main` in PR #4; this Phase 2 work remains on the feature branch pending review and testing.
 
 ## Guardrails
 
@@ -77,7 +77,7 @@ The module must not independently redefine the app's global owned-stock allocati
 - Confirmed supplier-order quantities populate only the hired-in inventory. They never create or modify records in `data.items`.
 - Returns are recorded against hired-in inventory quantities. Order status progresses through confirmed, partially returned, and returned.
 
-## Decisions still required before booking logic is finalised
+## Open product decisions for later iterations
 
 - Whether hire rates are per item, per day, per week, or configurable per item.
 - Whether a booking needs a deposit, damage waiver, or other charges.
