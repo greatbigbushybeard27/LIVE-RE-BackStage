@@ -82,5 +82,59 @@
   window.dryHireConfirmOrder=dryHireConfirmOrder;
   window.dryHireReturn=dryHireReturn;
   window.dryHireSaveReturn=dryHireSaveReturn;
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initDryHire);else initDryHire();
+  function installDryHireIntegration(){
+    initDryHire();
+    const main=document.querySelector('main');
+    if(main&&!document.getElementById('dryHire')){const section=document.createElement('section');section.id='dryHire';section.className='hidden';main.appendChild(section);}
+    const nav=document.querySelector('.pwa-nav');
+    if(nav){
+      const notificationButton=nav.querySelector('[data-nav-page="notifications"]');
+      if(notificationButton){
+        notificationButton.dataset.navPage='dryHire';
+        notificationButton.setAttribute('aria-label','Dry Hire');
+        notificationButton.innerHTML='<span class="nav-icon"><span class="bs-icon" aria-hidden="true">📦</span></span><span class="nav-label">Dry Hire</span>';
+        notificationButton.onclick=()=>showPage('dryHire');
+      }
+    }
+    const header=document.querySelector('.header-statuses');
+    if(header&&!document.getElementById('dryHireNotificationBell')){
+      const bell=document.createElement('button');bell.type='button';bell.id='dryHireNotificationBell';bell.className='header-status';bell.style.cssText='min-width:42px;justify-content:center;font-size:20px';bell.setAttribute('aria-label','Notifications');bell.title='Notifications';bell.innerHTML='🔔';
+      bell.onclick=()=>showPage('notifications');header.appendChild(bell);
+      const badge=document.getElementById('navNotificationBadge');if(badge)bell.appendChild(badge);
+    }
+    if(typeof window.normalizeDataShape==='function'&&!window.normalizeDataShape.__dryHireWrapped){
+      const original=window.normalizeDataShape;
+      const wrapped=function(){const result=original.apply(this,arguments);initDryHire();return result;};
+      wrapped.__dryHireWrapped=true;window.normalizeDataShape=wrapped;
+    }
+    if(typeof window.mergeCloudData==='function'&&!window.mergeCloudData.__dryHireWrapped){
+      const original=window.mergeCloudData;
+      const wrapped=function(local,remote){const merged=original.apply(this,arguments);['dryHireSuppliers','dryHireSupplierOrders','dryHireExternalItems','dryHireBookings'].forEach(k=>{if(Array.isArray(local?.[k])||Array.isArray(remote?.[k]))merged[k]=window.mergeCloudCollection?mergeCloudCollection(local?.[k]||[],remote?.[k]||[]):(local?.[k]||remote?.[k]||[]);});return merged;};
+      wrapped.__dryHireWrapped=true;window.mergeCloudData=wrapped;
+    }
+    if(typeof window.cloudDataScore==='function'&&!window.cloudDataScore.__dryHireWrapped){
+      const original=window.cloudDataScore;
+      const wrapped=function(d){return original.apply(this,arguments)+(d?.dryHireSuppliers?.length||0)+(d?.dryHireSupplierOrders?.length||0)+(d?.dryHireExternalItems?.length||0)+(d?.dryHireBookings?.length||0);};
+      wrapped.__dryHireWrapped=true;window.cloudDataScore=wrapped;
+    }
+    if(typeof window.hasUsefulLocalData==='function'&&!window.hasUsefulLocalData.__dryHireWrapped){
+      const original=window.hasUsefulLocalData;
+      const wrapped=function(){return original.apply(this,arguments)||!!(data.dryHireSuppliers.length||data.dryHireSupplierOrders.length||data.dryHireExternalItems.length||data.dryHireBookings.length);};
+      wrapped.__dryHireWrapped=true;window.hasUsefulLocalData=wrapped;
+    }
+    if(typeof window.showPage==='function'&&!window.showPage.__dryHireWrapped){
+      const original=window.showPage;
+      const wrapped=function(page){
+        if(page!=='dryHire'){const section=document.getElementById('dryHire');if(section)section.classList.add('hidden');return original.apply(this,arguments);}
+        original.call(this,'dashboard');
+        document.querySelectorAll('main > section').forEach(section=>section.classList.add('hidden'));
+        const section=document.getElementById('dryHire');if(section)section.classList.remove('hidden');
+        document.querySelectorAll('.pwa-nav [data-nav-page]').forEach(btn=>{const active=btn.dataset.navPage==='dryHire';btn.classList.toggle('active',active);if(active)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');});
+        if(typeof window.syncBackstageMenuActive==='function')window.syncBackstageMenuActive('dryHire');
+        renderDryHire();window.scrollTo({top:0,behavior:'smooth'});
+      };
+      wrapped.__dryHireWrapped=true;window.showPage=wrapped;
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installDryHireIntegration,{once:true});else installDryHireIntegration();
 })();
