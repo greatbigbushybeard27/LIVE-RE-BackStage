@@ -153,7 +153,14 @@
   function dryHireRefreshBookingLine(row){
     if(!row)return;
     const start=document.getElementById('dh_booking_start')?.value||'',end=document.getElementById('dh_booking_end')?.value||'';
-    const source=row.querySelector('.dh-booking-source')?.value||'owned';
+    const pool=document.getElementById('dh_booking_pool')?.value||'both';
+    const sourceSelect=row.querySelector('.dh-booking-source');
+    if(sourceSelect){
+      if(pool==='owned')sourceSelect.value='owned';
+      else if(pool==='external')sourceSelect.value='external';
+      sourceSelect.disabled=pool!=='both';
+    }
+    const source=sourceSelect?.value||'owned';
     const select=row.querySelector('.dh-booking-item');if(!select)return;
     const previous=row.dataset.selectedItemId||select.value||'';
     const items=dryHireAvailableItems(source,start,end,window._dryHireBookingEditingId);
