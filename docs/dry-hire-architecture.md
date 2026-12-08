@@ -69,6 +69,14 @@ The module must not independently redefine the app's global owned-stock allocati
 7. Test stock conflicts, overlapping bookings, edits/cancellations, offline use, and multi-device sync for both inventory sources.
 8. Review on the feature branch before any merge or deployment.
 
+## Supplier hire order workflow
+
+- Suppliers are maintained as their own records.
+- A supplier hire order is the entry point for hired-in equipment. It records the supplier, reference, hire dates, line descriptions, categories, quantities, unit/day costs, and notes.
+- Orders begin as drafts. Confirming an order creates corresponding records in `data.dryHireExternalItems`, linked to the supplier order and order line.
+- Confirmed supplier-order quantities populate only the hired-in inventory. They never create or modify records in `data.items`.
+- Returns are recorded against hired-in inventory quantities. Order status progresses through confirmed, partially returned, and returned.
+
 ## Decisions still required before booking logic is finalised
 
 - Whether hire rates are per item, per day, per week, or configurable per item.
