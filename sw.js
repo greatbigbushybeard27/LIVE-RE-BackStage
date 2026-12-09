@@ -95,7 +95,7 @@ function addBackstageScripts(html) {
     .header-quick-actions #headerNotificationsButton svg,.header-quick-actions #headerNotificationsButton svg path {stroke:#a9d8c3!important;fill:none!important}
   </style>`;
   const instrumented = html.replace(/<head([^>]*)>/i, (match) => match + diagnostic + headerSurfaceFix);
-  return instrumented.replace(/<\\/body>/i, scripts.join('\\n') + '\\n</body>');
+  return instrumented.replace(/<\/body>/i, scripts.join('\n') + '\n</body>');
 }
 
 self.addEventListener('fetch', event => {
