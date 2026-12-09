@@ -4,6 +4,7 @@
   function addHeaderNotification(){
     const qr=document.getElementById('headerSearchButton');
     if(!qr||document.getElementById('headerNotificationsButton'))return;
+    if(!document.getElementById('shared-header-notification-style')){const style=document.createElement('style');style.id='shared-header-notification-style';style.textContent='.header-notification-button{position:absolute!important;top:60px!important;right:10px!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border-radius:10px!important;background:#000!important;color:#fff!important;border:1px solid #000!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:22px!important;z-index:20!important}.header-notification-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.header-notification-button .nav-notification-badge{position:absolute!important;top:-5px!important;right:-5px!important;margin:0!important;z-index:2!important}';document.head.appendChild(style);}
     const button=document.createElement('button');
     button.type='button';button.id='headerNotificationsButton';button.className='header-notification-button';
     button.setAttribute('aria-label','Open notifications');button.title='Notifications';
@@ -60,7 +61,7 @@
       button.style.display=filter==='All'||(filter==='Customers'&&roles.includes('customer'))||(filter==='Suppliers'&&roles.includes('supplier'))?'':'none';
     });
     const heading=host.querySelector('.cust-heading h2');
-    if(heading&&!heading.textContent.includes('Supplier'))heading.textContent='Customer & Supplier Directory';
+    if(heading&&!heading.textContent.includes('Supplier')){const icon=heading.querySelector('svg');heading.textContent='';if(icon)heading.appendChild(icon);heading.appendChild(document.createTextNode(' Customer & Supplier Directory'));}
     const listHeading=host.querySelector('.cust-panel-head span:first-child');
     if(listHeading)listHeading.textContent=filter==='Suppliers'?'Suppliers':filter==='Customers'?'Customers':'Directory';
     if(filters){const buttons=filters.querySelectorAll('[data-directory-role-filter] button');buttons.forEach(b=>{b.className=b.textContent===filter?'':'secondary';});}
