@@ -33,6 +33,14 @@
     var header=document.querySelector('header .app-header-inner');
     if(!qr||!header)return;
 
+    /* Strip legacy tile styling from the hamburger only. Preserve its geometry and SVG. */
+    var menuButton=document.getElementById('backstageMenuButton');
+    if(menuButton){
+      ['background','background-color','border','box-shadow','outline'].forEach(function(p){menuButton.style.setProperty(p,'none','important')});
+      menuButton.style.setProperty('appearance','none','important');
+      menuButton.style.setProperty('-webkit-appearance','none','important');
+    }
+
     /* Move the original QR button into the positioning wrapper without editing it. */
     var wrap=document.getElementById('backstageHeaderQuickActions');
     if(!wrap){
@@ -82,6 +90,9 @@
       var style=document.createElement('style');
       style.id='backstageHeaderNotificationsStyle';
       style.textContent=
+        '#backstageMenuButton{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;appearance:none!important;-webkit-appearance:none!important}'+
+        '#backstageMenuButton::before,#backstageMenuButton::after{background:transparent!important;box-shadow:none!important;border:0!important}'+
+        '#backstageMenuButton svg{background:transparent!important;fill:none!important}'+
         '.header-quick-actions{position:absolute!important;inset:0!important;z-index:30!important;display:block!important;pointer-events:none!important}'+
         '.header-quick-actions #headerSearchButton{pointer-events:auto!important}'+
         '.header-quick-actions #headerNotificationsButton{position:absolute!important;top:61px!important;right:10px!important;transform:none!important;overflow:visible!important;pointer-events:auto!important;cursor:pointer!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;color:#a9d8c3!important;display:flex!important;align-items:center!important;justify-content:center!important}'+
