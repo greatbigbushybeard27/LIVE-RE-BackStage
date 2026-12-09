@@ -5,7 +5,7 @@
 (function(){
   'use strict';
   if(window.__backstageHeaderNotificationsV7)return;
-  window.__backstageHeaderNotificationsV5=true;
+  window.__backstageHeaderNotificationsV7=true;
 
   function isBellButton(button){
     if(!button || button.id==='headerNotificationsButton')return false;
@@ -36,7 +36,12 @@
     /* Strip legacy tile styling from the hamburger only. Preserve its geometry and SVG. */
     var menuButton=document.getElementById('backstageMenuButton');
     if(menuButton){
-      ['background','background-color','border','box-shadow','outline'].forEach(function(p){menuButton.style.setProperty(p,'none','important')});
+      menuButton.style.setProperty('background','transparent','important');
+      menuButton.style.setProperty('background-color','transparent','important');
+      menuButton.style.setProperty('background-image','none','important');
+      menuButton.style.setProperty('border-color','transparent','important');
+      menuButton.style.setProperty('box-shadow','none','important');
+      menuButton.style.setProperty('outline','none','important');
       menuButton.style.setProperty('appearance','none','important');
       menuButton.style.setProperty('-webkit-appearance','none','important');
     }
@@ -103,6 +108,24 @@
         '.header-notification-badge.hidden{display:none!important}'+
         '@media(max-width:520px){.header-quick-actions #headerNotificationsButton{top:54px!important;right:8px!important}}';
       document.head.appendChild(style);
+    }
+
+    /* Re-apply transparent surfaces if the menu is injected after this script or a theme redraws it. */
+    function clearHeaderControlTiles(){
+      ['backstageMenuButton','headerNotificationsButton'].forEach(function(id){
+        var el=document.getElementById(id);
+        if(!el)return;
+        el.style.setProperty('background','transparent','important');
+        el.style.setProperty('background-color','transparent','important');
+        el.style.setProperty('background-image','none','important');
+        el.style.setProperty('box-shadow','none','important');
+        el.style.setProperty('outline','none','important');
+      });
+    }
+    clearHeaderControlTiles();
+    if(!window.__backstageHeaderTileObserver && window.MutationObserver){
+      window.__backstageHeaderTileObserver=new MutationObserver(clearHeaderControlTiles);
+      window.__backstageHeaderTileObserver.observe(document.documentElement,{childList:true,subtree:true});
     }
 
     window.renderNotificationBadge=function(){
