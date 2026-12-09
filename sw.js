@@ -79,8 +79,23 @@ function addBackstageScripts(html) {
     window.addEventListener('unhandledrejection',function(e){var r=e.reason;show(r&&r.message?r.message:String(r||'Unhandled promise rejection'));});
   })();
   </script>`;
-  const instrumented = html.replace(/<head([^>]*)>/i, (match) => match + diagnostic);
-  return instrumented.replace(/<\/body>/i, scripts.join('\n') + '\n</body>');
+  const headerSurfaceFix = `<style id="backstage-transparent-header-surfaces-v1">
+    #backstageMenuButton,#backstageMenuButton:hover,#backstageMenuButton:focus,#backstageMenuButton:focus-visible,#backstageMenuButton:active,
+    #headerNotificationsButton,#headerNotificationsButton:hover,#headerNotificationsButton:focus,#headerNotificationsButton:focus-visible,#headerNotificationsButton:active,
+    .header-quick-actions #headerNotificationsButton {
+      background:transparent!important;background-color:transparent!important;background-image:none!important;
+      border:0!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;
+      filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      appearance:none!important;-webkit-appearance:none!important;
+    }
+    #backstageMenuButton::before,#backstageMenuButton::after,#headerNotificationsButton::before,#headerNotificationsButton::after {
+      content:none!important;display:none!important;background:transparent!important;border:0!important;box-shadow:none!important;
+    }
+    #backstageMenuButton svg,#headerNotificationsButton svg {background:transparent!important;fill:none!important}
+    .header-quick-actions #headerNotificationsButton svg,.header-quick-actions #headerNotificationsButton svg path {stroke:#a9d8c3!important;fill:none!important}
+  </style>`;
+  const instrumented = html.replace(/<head([^>]*)>/i, (match) => match + diagnostic + headerSurfaceFix);
+  return instrumented.replace(/<\\/body>/i, scripts.join('\\n') + '\\n</body>');
 }
 
 self.addEventListener('fetch', event => {
