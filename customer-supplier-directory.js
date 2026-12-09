@@ -16,7 +16,7 @@
     if(nav)nav.style.setProperty('grid-template-columns','repeat(4,minmax(0,1fr))','important');
   }
   function ensureRoles(){
-    if(!window.data||!Array.isArray(data.customers))return;
+    if(typeof data==='undefined'||!Array.isArray(data.customers))return;
     data.customers.forEach(c=>{if(!Array.isArray(c.roles)||!c.roles.length)c.roles=['customer'];});
   }
   function addRoleControls(prefix,roles){
