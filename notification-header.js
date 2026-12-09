@@ -4,8 +4,8 @@
  */
 (function(){
   'use strict';
-  if(window.__backstageHeaderNotificationsV7)return;
-  window.__backstageHeaderNotificationsV7=true;
+  if(window.__backstageHeaderNotificationsV8)return;
+  window.__backstageHeaderNotificationsV8=true;
 
   function isBellButton(button){
     if(!button || button.id==='headerNotificationsButton')return false;
@@ -91,9 +91,9 @@
 
     removeOldHeaderBell();
 
-    if(!document.getElementById('backstageHeaderNotificationsStyle')){
+    if(!document.getElementById('backstageHeaderNotificationsStyleV8')){
       var style=document.createElement('style');
-      style.id='backstageHeaderNotificationsStyle';
+      style.id='backstageHeaderNotificationsStyleV8';
       style.textContent=
         '#backstageMenuButton,#backstageMenuButton:hover,#backstageMenuButton:focus,#backstageMenuButton:focus-visible,#backstageMenuButton:active{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;appearance:none!important;-webkit-appearance:none!important}'+
         '#backstageMenuButton::before,#backstageMenuButton::after{background:transparent!important;box-shadow:none!important;border:0!important}'+
@@ -115,17 +115,34 @@
       ['backstageMenuButton','headerNotificationsButton'].forEach(function(id){
         var el=document.getElementById(id);
         if(!el)return;
-        el.style.setProperty('background','transparent','important');
-        el.style.setProperty('background-color','transparent','important');
-        el.style.setProperty('background-image','none','important');
-        el.style.setProperty('box-shadow','none','important');
-        el.style.setProperty('outline','none','important');
+        var rules={
+          background:'transparent',
+          'background-color':'transparent',
+          'background-image':'none',
+          border:'0',
+          'border-color':'transparent',
+          'box-shadow':'none',
+          outline:'0',
+          filter:'none',
+          'backdrop-filter':'none',
+          '-webkit-backdrop-filter':'none',
+          appearance:'none',
+          '-webkit-appearance':'none'
+        };
+        Object.keys(rules).forEach(function(property){
+          var value=rules[property];
+          if(el.style.getPropertyValue(property)!==value || el.style.getPropertyPriority(property)!=='important'){
+            el.style.setProperty(property,value,'important');
+          }
+        });
       });
     }
     clearHeaderControlTiles();
     if(!window.__backstageHeaderTileObserver && window.MutationObserver){
       window.__backstageHeaderTileObserver=new MutationObserver(clearHeaderControlTiles);
-      window.__backstageHeaderTileObserver.observe(document.documentElement,{childList:true,subtree:true});
+      window.__backstageHeaderTileObserver.observe(document.documentElement,{
+        childList:true,subtree:true,attributes:true,attributeFilter:['class','style']
+      });
     }
 
     window.renderNotificationBadge=function(){
