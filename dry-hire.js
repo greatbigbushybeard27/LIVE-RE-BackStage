@@ -9,6 +9,11 @@
   function initDryHire(){
     if(typeof data==='undefined'||!data)return;
     arr('dryHireSuppliers'); arr('dryHireSupplierOrders'); arr('dryHireExternalItems'); arr('dryHireBookings');
+    data.customers=Array.isArray(data.customers)?data.customers:[];let directoryChanged=false;
+    data.customers.forEach(c=>{if(!Array.isArray(c.roles)||!c.roles.length)c.roles=['customer'];});
+    data.dryHireSuppliers.forEach(s=>{let c=data.customers.find(x=>x.type==='organisation'&&String(x.name||'').trim().toLowerCase()===String(s.name||'').trim().toLowerCase());if(!c){c={id:'cust_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),type:'organisation',name:s.name||'Supplier',roles:['supplier'],phone:s.phone||'',email:s.email||'',address:'',billingAddress:'',notes:s.notes||'',contacts:[],createdAt:s.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};data.customers.push(c);directoryChanged=true;}else if(!c.roles.includes('supplier')){c.roles.push('supplier');directoryChanged=true;}if(s.directoryId!==c.id){s.directoryId=c.id;directoryChanged=true;}});
+    data.customers.filter(c=>c.type==='organisation'&&(c.roles||[]).includes('supplier')).forEach(c=>{if(!data.dryHireSuppliers.some(s=>s.directoryId===c.id||String(s.name||'').trim().toLowerCase()===String(c.name||'').trim().toLowerCase())){data.dryHireSuppliers.push({id:id('supplier'),directoryId:c.id,name:c.name,contact:(c.contacts||[])[0]?.name||'',email:c.email||'',phone:c.phone||'',notes:c.notes||'',createdAt:c.createdAt||new Date().toISOString()});directoryChanged=true;}});
+    if(directoryChanged&&typeof save==='function')save();
     data.dryHireSupplierOrders.forEach(o=>{o.lines=Array.isArray(o.lines)?o.lines:[];delete o.cost;delete o.totalCost;o.lines.forEach(line=>{delete line.ratePerUnitDay;delete line.cost;});});
     data.dryHireExternalItems.forEach(item=>{delete item.ratePerUnitDay;delete item.cost;});
     data.dryHireBookings.forEach(b=>{b.lines=Array.isArray(b.lines)?b.lines:[];b.status=b.status||'Booked';});
@@ -33,7 +38,7 @@
   function dryHireSaveSupplier(){
     const name=document.getElementById('dh_supplier_name').value.trim();
     if(!name){alert('Enter a supplier name.');return;}
-    data.dryHireSuppliers.push({id:id('supplier'),name,contact:document.getElementById('dh_supplier_contact').value.trim(),email:document.getElementById('dh_supplier_email').value.trim(),phone:document.getElementById('dh_supplier_phone').value.trim(),notes:document.getElementById('dh_supplier_notes').value.trim(),createdAt:new Date().toISOString()});
+    data.customers=Array.isArray(data.customers)?data.customers:[];let company=data.customers.find(c=>c.type==='organisation'&&String(c.name||'').trim().toLowerCase()===name.toLowerCase());if(!company){company={id:'cust_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),type:'organisation',name,roles:['supplier'],phone:document.getElementById('dh_supplier_phone').value.trim(),email:document.getElementById('dh_supplier_email').value.trim(),address:'',billingAddress:'',notes:document.getElementById('dh_supplier_notes').value.trim(),contacts:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};data.customers.push(company);}else{company.roles=Array.isArray(company.roles)?company.roles:['customer'];if(!company.roles.includes('supplier'))company.roles.push('supplier');company.phone=company.phone||document.getElementById('dh_supplier_phone').value.trim();company.email=company.email||document.getElementById('dh_supplier_email').value.trim();company.updatedAt=new Date().toISOString();}if(!data.dryHireSuppliers.some(s=>s.directoryId===company.id||String(s.name||'').trim().toLowerCase()===name.toLowerCase()))data.dryHireSuppliers.push({id:id('supplier'),directoryId:company.id,name:company.name,contact:document.getElementById('dh_supplier_contact').value.trim(),email:company.email||'',phone:company.phone||'',notes:company.notes||'',createdAt:company.createdAt||new Date().toISOString()});
     save();closeModal();renderDryHire();
   }
   function dryHireOrderForm(){
