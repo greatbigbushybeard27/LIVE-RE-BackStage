@@ -1,11 +1,11 @@
-/* Backstage header quick actions.
- * Preserve the original QR scanner and mirror its visual treatment for the bell.
- * Remove the previous duplicate bell from the header/status strip.
+/* Backstage header notifications.
+ * Keep the QR scanner completely untouched. The bell has independent styling
+ * and must never inherit the legacy .header-search-button rules.
  */
 (function(){
   'use strict';
-  if(window.__backstageHeaderNotificationsV4)return;
-  window.__backstageHeaderNotificationsV3=true;
+  if(window.__backstageHeaderNotificationsV5)return;
+  window.__backstageHeaderNotificationsV5=true;
 
   function isBellButton(button){
     if(!button || button.id==='headerNotificationsButton')return false;
@@ -33,7 +33,7 @@
     var header=document.querySelector('header .app-header-inner');
     if(!qr||!header)return;
 
-    /* Keep the QR element and all of its original styling untouched. */
+    /* Move the original QR button into the positioning wrapper without editing it. */
     var wrap=document.getElementById('backstageHeaderQuickActions');
     if(!wrap){
       wrap=document.createElement('div');
@@ -53,21 +53,27 @@
       bell.id='headerNotificationsButton';
       bell.setAttribute('aria-label','Notifications');
       bell.title='Open notifications';
-      bell.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="headerNotificationBadge" class="header-notification-badge hidden">0</span>';
+      bell.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="#a9d8c3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="headerNotificationBadge" class="header-notification-badge hidden">0</span>';
       bell.addEventListener('click',function(){
         if(typeof window.showPage==='function')window.showPage('notifications');
       });
     }
 
-    /* Reuse the QR button's classes and visual properties, without changing it. */
-    bell.className=(qr.className||'')+' header-notifications-button';
-    var qrStyle=window.getComputedStyle(qr);
-    ['width','height','min-width','min-height','padding','border-radius','background','background-color','color','border','box-shadow','display','align-items','justify-content','font-size'].forEach(function(property){
-      var value=qrStyle.getPropertyValue(property);
-      if(value)bell.style.setProperty(property,value,'important');
-    });
-    /* The legacy QR class forces color:#000 in a later stylesheet. Do not inherit it. */
+    /* IMPORTANT: do not copy the QR button class or computed background.
+       That class is restyled elsewhere and was creating the black tile. */
+    bell.className='header-notifications-button';
+    ['width','height','min-width','min-height'].forEach(function(p){bell.style.setProperty(p,'44px','important')});
+    bell.style.setProperty('padding','0','important');
+    bell.style.setProperty('border-radius','10px','important');
+    bell.style.setProperty('background','transparent','important');
+    bell.style.setProperty('background-color','transparent','important');
     bell.style.setProperty('color','#a9d8c3','important');
+    bell.style.setProperty('border','0','important');
+    bell.style.setProperty('box-shadow','none','important');
+    bell.style.setProperty('display','flex','important');
+    bell.style.setProperty('align-items','center','important');
+    bell.style.setProperty('justify-content','center','important');
+    bell.style.setProperty('font-size','0','important');
     if(bell.parentNode!==wrap)wrap.appendChild(bell);
 
     removeOldHeaderBell();
@@ -78,10 +84,11 @@
       style.textContent=
         '.header-quick-actions{position:absolute!important;inset:0!important;z-index:30!important;display:block!important;pointer-events:none!important}'+
         '.header-quick-actions #headerSearchButton{pointer-events:auto!important}'+
-        '.header-quick-actions #headerNotificationsButton{position:absolute!important;top:61px!important;right:10px!important;transform:none!important;overflow:visible!important;pointer-events:auto!important;cursor:pointer!important}'+
+        '.header-quick-actions #headerNotificationsButton{position:absolute!important;top:61px!important;right:10px!important;transform:none!important;overflow:visible!important;pointer-events:auto!important;cursor:pointer!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;color:#a9d8c3!important;display:flex!important;align-items:center!important;justify-content:center!important}'+
         '.header-quick-actions #headerNotificationsButton svg{display:block!important;visibility:visible!important;opacity:1!important;width:24px!important;height:24px!important;fill:none!important;stroke:#a9d8c3!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}'+
+        '.header-quick-actions #headerNotificationsButton svg path{fill:none!important;stroke:#a9d8c3!important}'+
         '.header-quick-actions #headerNotificationsButton:hover{filter:brightness(1.12)}'+
-        '.header-notification-badge{position:absolute!important;top:-6px!important;right:-6px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;border-radius:10px!important;background:#c53b3b!important;color:#fff!important;border:1px solid #050706!important;font-size:10px!important;font-weight:900!important;line-height:16px!important;text-align:center!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:3!important}'+
+        '.header-notification-badge{position:absolute!important;top:-3px!important;right:-3px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;border-radius:10px!important;background:#c53b3b!important;color:#fff!important;border:1px solid #050706!important;font-size:10px!important;font-weight:900!important;line-height:16px!important;text-align:center!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:3!important}'+
         '.header-notification-badge.hidden{display:none!important}'+
         '@media(max-width:520px){.header-quick-actions #headerNotificationsButton{top:54px!important;right:8px!important}}';
       document.head.appendChild(style);
