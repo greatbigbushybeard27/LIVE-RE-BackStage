@@ -56,7 +56,7 @@ function addBackstageScripts(html) {
     scripts.push('<script src="./customer-documents.js"></script>');
   }
   if (!html.includes('customer-supplier-directory.js')) {
-    scripts.push('<script src="./customer-supplier-directory.js?v=1"></script>');
+    scripts.push('<script src="./customer-supplier-directory.js"></script>');
   }
   if (!html.includes('enhanced-pay-rates.js')) {
     scripts.push('<script src="./enhanced-pay-rates.js?v=71.80"></script>');
