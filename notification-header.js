@@ -4,8 +4,8 @@
  */
 (function(){
   'use strict';
-  if(window.__backstageHeaderNotificationsV8)return;
-  window.__backstageHeaderNotificationsV8=true;
+  if(window.__backstageHeaderNotificationsV9)return;
+  window.__backstageHeaderNotificationsV9=true;
 
   function isBellButton(button){
     if(!button || button.id==='headerNotificationsButton')return false;
@@ -107,6 +107,13 @@
         '.header-notification-badge{position:absolute!important;top:-3px!important;right:-3px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;border-radius:10px!important;background:#c53b3b!important;color:#fff!important;border:1px solid #050706!important;font-size:10px!important;font-weight:900!important;line-height:16px!important;text-align:center!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:3!important}'+
         '.header-notification-badge.hidden{display:none!important}'+
         '@media(max-width:520px){.header-quick-actions #headerNotificationsButton{top:54px!important;right:8px!important}}';
+      /* V9: force both icon controls and their wrapper to have no tile surface. */
+      style.textContent +=
+        '.header-quick-actions{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important}'+
+        '#headerNotificationsButton,#headerNotificationsButton:hover,#headerNotificationsButton:focus,#headerNotificationsButton:focus-visible,#headerNotificationsButton:active{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'+
+        '#headerNotificationsButton::before,#headerNotificationsButton::after{content:none!important;display:none!important;background:transparent!important;border:0!important;box-shadow:none!important}'+
+        '#headerNotificationsButton svg,#headerNotificationsButton svg path{background:transparent!important;fill:none!important}'+
+        '#backstageMenuButton::before,#backstageMenuButton::after{content:none!important;display:none!important}';
       document.head.appendChild(style);
     }
 
