@@ -4,7 +4,7 @@
  */
 (function(){
   'use strict';
-  if(window.__backstageHeaderNotificationsV3)return;
+  if(window.__backstageHeaderNotificationsV4)return;
   window.__backstageHeaderNotificationsV3=true;
 
   function isBellButton(button){
@@ -66,6 +66,8 @@
       var value=qrStyle.getPropertyValue(property);
       if(value)bell.style.setProperty(property,value,'important');
     });
+    /* The legacy QR class forces color:#000 in a later stylesheet. Do not inherit it. */
+    bell.style.setProperty('color','#a9d8c3','important');
     if(bell.parentNode!==wrap)wrap.appendChild(bell);
 
     removeOldHeaderBell();
@@ -77,7 +79,7 @@
         '.header-quick-actions{position:absolute!important;inset:0!important;z-index:30!important;display:block!important;pointer-events:none!important}'+
         '.header-quick-actions #headerSearchButton{pointer-events:auto!important}'+
         '.header-quick-actions #headerNotificationsButton{position:absolute!important;top:61px!important;right:10px!important;transform:none!important;overflow:visible!important;pointer-events:auto!important;cursor:pointer!important}'+
-        '.header-quick-actions #headerNotificationsButton svg{display:block!important;visibility:visible!important;opacity:1!important;width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}'+
+        '.header-quick-actions #headerNotificationsButton svg{display:block!important;visibility:visible!important;opacity:1!important;width:24px!important;height:24px!important;fill:none!important;stroke:#a9d8c3!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none!important}'+
         '.header-quick-actions #headerNotificationsButton:hover{filter:brightness(1.12)}'+
         '.header-notification-badge{position:absolute!important;top:-6px!important;right:-6px!important;min-width:18px!important;height:18px!important;padding:0 4px!important;border-radius:10px!important;background:#c53b3b!important;color:#fff!important;border:1px solid #050706!important;font-size:10px!important;font-weight:900!important;line-height:16px!important;text-align:center!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:3!important}'+
         '.header-notification-badge.hidden{display:none!important}'+
