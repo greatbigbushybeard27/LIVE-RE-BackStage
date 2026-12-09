@@ -3,18 +3,30 @@
   'use strict';
   function addHeaderNotification(){
     const qr=document.getElementById('headerSearchButton');
-    if(!qr||document.getElementById('headerNotificationsButton'))return;
-    if(!document.getElementById('shared-header-notification-style')){const style=document.createElement('style');style.id='shared-header-notification-style';style.textContent='.header-notification-button{position:absolute!important;top:60px!important;right:10px!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border-radius:10px!important;background:#000!important;color:#fff!important;border:1px solid #000!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:22px!important;z-index:20!important}.header-notification-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.header-notification-button .nav-notification-badge{position:absolute!important;top:-5px!important;right:-5px!important;margin:0!important;z-index:2!important}';document.head.appendChild(style);}
-    const button=document.createElement('button');
-    button.type='button';button.id='headerNotificationsButton';button.className='header-notification-button';
-    button.setAttribute('aria-label','Open notifications');button.title='Notifications';
-    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="navNotificationBadge" class="nav-notification-badge hidden">0</span>';
-    button.addEventListener('click',function(){if(typeof window.showPage==='function')window.showPage('notifications');});
-    qr.insertAdjacentElement('afterend',button);
+    const host=document.querySelector('.app-header-inner');
+    if(!qr||!host)return;
+    let button=document.getElementById('headerNotificationsButton');
+    if(!button){
+      button=document.createElement('button');
+      button.type='button';button.id='headerNotificationsButton';button.className='header-notification-button';
+      button.setAttribute('aria-label','Open notifications');button.title='Notifications';
+      button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="navNotificationBadge" class="nav-notification-badge hidden">0</span>';
+      button.addEventListener('click',function(){if(typeof window.showPage==='function')window.showPage('notifications');});
+    }
+    /* Keep the bell inside the positioned header, not in the user/status flex row. */
+    if(button.parentElement!==host)host.appendChild(button);
+    const styles={position:'absolute',top:'60px',right:'10px',left:'auto',bottom:'auto',width:'44px',height:'44px',minWidth:'44px',minHeight:'44px',maxWidth:'44px',padding:'0',margin:'0',borderRadius:'10px',background:'#000',color:'#fff',border:'1px solid #000',boxShadow:'none',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px',lineHeight:'1',zIndex:'1500',transform:'none'};
+    Object.keys(styles).forEach(function(key){button.style.setProperty(key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),styles[key],'important');});
+    button.style.setProperty('touch-action','manipulation','important');
+    if(!document.getElementById('shared-header-notification-style')){
+      const style=document.createElement('style');style.id='shared-header-notification-style';
+      style.textContent='.header-notification-button svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}.header-notification-button .nav-notification-badge{position:absolute!important;top:-5px!important;right:-5px!important;margin:0!important;z-index:2!important}';
+      document.head.appendChild(style);
+    }
     const nav=document.querySelector('.pwa-nav');
     const old=nav?.querySelector('[data-nav-page="notifications"]');
     if(old)old.remove();
-    if(nav)nav.style.setProperty('grid-template-columns','repeat(4,minmax(0,1fr))','important');
+    if(nav)nav.style.setProperty('grid-template-columns','repeat(5,minmax(0,1fr))','important');
   }
   function ensureRoles(){
     if(typeof data==='undefined'||!Array.isArray(data.customers))return;
