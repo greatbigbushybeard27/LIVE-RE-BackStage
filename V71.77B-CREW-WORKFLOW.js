@@ -482,3 +482,13 @@
  };
 })();
 
+
+/* Backstage header transparent-control loader */
+(function(){
+  if(window.__backstageHeaderNotificationsLoaderBV1)return;
+  window.__backstageHeaderNotificationsLoaderBV1=true;
+  var script=document.createElement('script');
+  script.src='notification-header.js?v=transparent-header-icons-1';
+  script.async=true;
+  document.head.appendChild(script);
+})();
