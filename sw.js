@@ -2,16 +2,16 @@
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  * Adds visible startup diagnostics so standalone-app failures are not silently black.
  */
-const CACHE_NAME = 'backstage-pwa-recovery-v24';
+const CACHE_NAME = 'backstage-pwa-recovery-v25';
 const CORE = [
   './V71.77B-CREW-WORKFLOW.js',
   './enhanced-pay-rates.js',
   './customer-documents.js',
   './equipment-profiles.js',
   './equipment-qr-labels.js',
-  './dry-hire.js',
+  './dry-hire.js?v=3',
   './customer-supplier-directory.js',
-  './notification-header.js?v=10',
+  './notification-header.js?v=11',
   './regency-label-logo.svg',
   './manifest.webmanifest',
   './casual-induction.html',
@@ -51,13 +51,13 @@ function addBackstageScripts(html) {
     scripts.push('<script src="./equipment-qr-labels.js"></script>');
   }
   if (!html.includes('dry-hire.js')) {
-    scripts.push('<script src="./dry-hire.js?v=2"></script>');
+    scripts.push('<script src="./dry-hire.js?v=3"></script>');
   }
   if (!html.includes('customer-documents.js')) {
     scripts.push('<script src="./customer-documents.js"></script>');
   }
   if (!html.includes('notification-header.js')) {
-    scripts.push('<script src="./notification-header.js?v=10"></script>');
+    scripts.push('<script src="./notification-header.js?v=11"></script>');
   }
   if (!html.includes('customer-supplier-directory.js')) {
     scripts.push('<script src="./customer-supplier-directory.js"></script>');
