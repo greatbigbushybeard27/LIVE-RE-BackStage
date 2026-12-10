@@ -277,12 +277,24 @@
     if(main&&!document.getElementById('dryHire')){const section=document.createElement('section');section.id='dryHire';section.className='hidden';main.appendChild(section);}
     const nav=document.querySelector('.pwa-nav');
     if(nav){
-      const notificationButton=nav.querySelector('[data-nav-page="notifications"]');
-      if(notificationButton){
-        notificationButton.dataset.navPage='dryHire';
-        notificationButton.setAttribute('aria-label','Dry Hire');
-        notificationButton.innerHTML='<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg></span><span class="nav-label">Dry Hire</span>';
-        notificationButton.onclick=()=>showPage('dryHire');
+      // Dry Hire is its own destination. Never repurpose or replace Notifications.
+      let dryHireButton=nav.querySelector('[data-nav-page="dryHire"]');
+      if(!dryHireButton){
+        dryHireButton=document.createElement('button');
+        dryHireButton.type='button';
+        dryHireButton.id='dryHireNavButton';
+        dryHireButton.dataset.navPage='dryHire';
+        dryHireButton.setAttribute('aria-label','Dry Hire');
+        dryHireButton.innerHTML='<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg></span><span class="nav-label">Dry Hire</span>';
+        dryHireButton.addEventListener('click',()=>showPage('dryHire'));
+        nav.appendChild(dryHireButton);
+      }
+      let navStyle=document.getElementById('dryHireSixTabNavStyle');
+      if(!navStyle){
+        navStyle=document.createElement('style');
+        navStyle.id='dryHireSixTabNavStyle';
+        navStyle.textContent='.pwa-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}.pwa-nav button{min-width:0!important}';
+        document.head.appendChild(navStyle);
       }
     }
     if(typeof window.normalizeDataShape==='function'&&!window.normalizeDataShape.__dryHireWrapped){
