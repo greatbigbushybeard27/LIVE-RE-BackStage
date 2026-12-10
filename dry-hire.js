@@ -275,7 +275,6 @@
     }
     const main=document.querySelector('main');
     if(main&&!document.getElementById('dryHire')){const section=document.createElement('section');section.id='dryHire';section.className='hidden';main.appendChild(section);}
-    const notificationBadge=document.getElementById('navNotificationBadge');
     const nav=document.querySelector('.pwa-nav');
     if(nav){
       const notificationButton=nav.querySelector('[data-nav-page="notifications"]');
@@ -285,12 +284,6 @@
         notificationButton.innerHTML='<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg></span><span class="nav-label">Dry Hire</span>';
         notificationButton.onclick=()=>showPage('dryHire');
       }
-    }
-    const header=document.querySelector('.header-statuses');
-    if(header&&!document.getElementById('dryHireNotificationBell')){
-      const bell=document.createElement('button');bell.type='button';bell.id='dryHireNotificationBell';bell.className='header-status';bell.style.cssText='min-width:42px;justify-content:center;font-size:20px';bell.setAttribute('aria-label','Notifications');bell.title='Notifications';bell.innerHTML='🔔';
-      bell.onclick=()=>showPage('notifications');header.appendChild(bell);
-      if(notificationBadge)bell.appendChild(notificationBadge);
     }
     if(typeof window.normalizeDataShape==='function'&&!window.normalizeDataShape.__dryHireWrapped){
       const original=window.normalizeDataShape;
