@@ -2,14 +2,14 @@
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  * Adds visible startup diagnostics so standalone-app failures are not silently black.
  */
-const CACHE_NAME = 'backstage-pwa-recovery-v25';
+const CACHE_NAME = 'backstage-pwa-recovery-v26';
 const CORE = [
   './V71.77B-CREW-WORKFLOW.js',
   './enhanced-pay-rates.js',
   './customer-documents.js',
   './equipment-profiles.js',
   './equipment-qr-labels.js',
-  './dry-hire.js?v=3',
+  './dry-hire.js?v=4',
   './customer-supplier-directory.js',
   './notification-header.js?v=11',
   './regency-label-logo.svg',
