@@ -2,7 +2,7 @@
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  * Adds visible startup diagnostics so standalone-app failures are not silently black.
  */
-const CACHE_NAME = 'backstage-pwa-recovery-v26';
+const CACHE_NAME = 'backstage-pwa-recovery-v27';
 const CORE = [
   './V71.77B-CREW-WORKFLOW.js',
   './enhanced-pay-rates.js',
@@ -95,7 +95,13 @@ function addBackstageScripts(html) {
     .header-quick-actions #headerNotificationsButton svg,.header-quick-actions #headerNotificationsButton svg path {stroke:#a9d8c3!important;fill:none!important}
   </style>`;
   const instrumented = html.replace(/<head([^>]*)>/i, (match) => match + diagnostic + headerSurfaceFix);
-  return instrumented.replace(/<\/body>/i, scripts.join('\n') + '\n</body>');
+  // Keep first paint light on phones: only render the page that is currently visible.
+  // showPage() calls render() after revealing a page, so its module is built on demand.
+  const optimized = instrumented.replace(
+    ' renderTasks.forEach(([target,fn])=>{try{fn()}catch(err){',
+    ' renderTasks.forEach(([target,fn])=>{const host=document.getElementById(target);if(!host||host.classList.contains(\'hidden\'))return;try{fn()}catch(err){'
+  );
+  return optimized.replace(/<\/body>/i, scripts.join('\n') + '\n</body>');
 }
 
 self.addEventListener('fetch', event => {
