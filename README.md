@@ -10,6 +10,8 @@ branch; data in Supabase (project "Regency Events App").
 | --- | --- |
 | `index.html` | The app shell and most of the app code |
 | `*.js` (root) | Feature modules loaded at the end of `index.html` (dry hire, pay rates, QR labels, crew workflow, account approvals, …) |
+| `cloud-records.js` | Per-record cloud sync, loaded in the page head |
+| `photo-storage.js` | Moves photos to Supabase Storage and resolves their links |
 | `sleek-ui.css` | Final styling layer (buttons, header icons) — loaded last |
 | `sw.js` | Service worker: offline cache and push notifications |
 | `crew-heads/` | Crew avatar images |
@@ -20,7 +22,17 @@ branch; data in Supabase (project "Regency Events App").
 
 ## Data and access
 
-- Shared company data lives in `regency_state` (one JSON record).
+- Shared company data lives in `backstage_records`: one row per record (job, item,
+  timesheet line, …) with a version number. Values that are not lists of records
+  with text ids (settings, history, …) are rows in collection `_doc`.
+- The app saves only changed records through `backstage_save_records()`; a record
+  someone else changed first comes back as a conflict and their version is kept
+  (yours is kept on the device under `regency_sync_conflicts_v1`).
+- `cloud-records.js` does the sync. Each device keeps a baseline (versions and
+  hashes) and fetches only rows changed since its last sync.
+- `regency_state` is a read-only mirror rebuilt after every save, for the
+  crew-request functions and the daily briefing.
+- Photos are in the private `regency-photos` bucket (`photo-storage.js`).
 - Only approved accounts can read or save it: a login linked to a crew profile
   (`backstage_crew_identity_links`) or a registered director
   (`regency_casual_hs_directors`).

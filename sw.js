@@ -1,7 +1,7 @@
 /* Backstage PWA recovery worker.
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  */
-const CACHE_NAME = 'backstage-pwa-v30';
+const CACHE_NAME = 'backstage-pwa-v31';
 // Photos from the private regency-photos bucket. Files are named by content
 // hash and never change, so a cached copy is always right (and works offline).
 const PHOTO_CACHE = 'regency-photos-v1';
@@ -20,6 +20,7 @@ const CORE = [
   './enhanced-pay-rates.js?v=71.80',
   './account-approvals.js?v=1',
   './photo-storage.js?v=1',
+  './cloud-records.js?v=1',
   './regency-label-logo.svg',
   './manifest.webmanifest',
   './casual-induction.html',

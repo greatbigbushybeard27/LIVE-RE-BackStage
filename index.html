@@ -1264,6 +1264,7 @@ body.light-theme .task-card .task-meta {color:#586b60!important;-webkit-text-fil
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="cloud-records.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const KEY='avtracker_v1';
@@ -1375,38 +1376,40 @@ function mergeCloudData(local,remote){
   collections.forEach(k=>{if(Array.isArray(local?.[k])||Array.isArray(remote?.[k]))out[k]=mergeCloudCollection(local?.[k]||[],remote?.[k]||[])});
   return out;
 }
-async function cloudFetchRemote(){if(!cloudIsReady())return null;const {data:row,error}=await supabaseClient.from('regency_state').select('state,updated_at,updated_by').eq('org_id',REGENCY_ORG_ID).maybeSingle();if(error){console.error('Cloud fetch failed',error);setCloudSyncState('error',error.message);return null}return row||null}
+async function cloudFetchRemote(){if(!cloudIsReady())return null;try{return await BackstageRecords.fetchAll(supabaseClient)}catch(error){console.error('Cloud fetch failed',error);setCloudSyncState('error',error?.message||String(error));return null}}
+// Cloud-form copy of the data (photo links as storage references) and the converter on its own.
+function cloudToCloud(v){return window.BackstagePhotos?window.BackstagePhotos.toCloud(v):v}
+function cloudLocalPayload(){return cloudToCloud(cloudStatePayload())}
+let cloudLoadInFlight=false, cloudRealtimeTimer=null;
+function notifyCloudConflicts(labels){if(!labels||!labels.length)return;const list=labels.slice(0,8).join('\n• ')+(labels.length>8?`\n…and ${labels.length-8} more`:'');setTimeout(()=>alert(`Someone changed the same thing on another device at the same time, so their version was kept:\n\n• ${list}\n\nYour version is saved on this device in case it is needed.`),50)}
+// Replace this device's data with the shared company data (first sync, or on request).
+function cloudAdoptRemote(rows){const clean=BackstageRecords.adopt(rows);const identityChanged=applyCraigCloudIdentityMerge(clean);cloudApplying=true;try{data=clean;normalizeDataShape();persistMainData();}finally{cloudApplying=false;}cloudDirty=false;cloudConflict=false;cloudVersion=BackstageRecords.stamp()||new Date().toISOString();persistCloudSyncStamp(new Date().toISOString());return identityChanged}
 async function cloudLoad(){
- if(!cloudIsReady())return;
- if(cloudDirty){setCloudSyncState('error','This device has unsynced changes. Sync is paused until the shared version is checked.');return;}
- setCloudSyncState('syncing');
- const row=await cloudFetchRemote();
- if(!row){setCloudSyncState('error','Could not read the shared company save. If you have just created your account, a director needs to approve it (Crew Management → Account Approvals). No local or cloud data was changed.');return;}
- if(!row.state?._cloudInitialized){setCloudSyncState('error','The shared company save is not initialised. No device data has been uploaded or changed.');return;}
- const clean=JSON.parse(JSON.stringify(row.state));delete clean._cloudInitialized;delete clean._cloudSavedAt;
- const last=localStorage.getItem('regency_cloud_last_sync');
- // A device without a confirmed baseline always downloads the company copy first.
- // A clean device also adopts any newer server revision. No record-count heuristics.
- const remoteChanged=!last || String(row.updated_at||'')!==String(last);
- if(remoteChanged){
-   applyCraigCloudIdentityMerge(clean);
-   cloudApplying=true;
-   data=clean;
-   normalizeDataShape();
-   persistMainData();
-   cloudApplying=false;
-   cloudDirty=false;
-   cloudConflict=false;
-   cloudVersion=row.updated_at||null;
-   persistCloudSyncStamp(row.updated_at||new Date().toISOString());
- }else{
-   cloudVersion=row.updated_at||null;
-   cloudConflict=false;
- }
- setCloudHeader();
- setCloudSyncState('synced');
- render();
- setTimeout(()=>syncCloudHSIndex().then(()=>syncLocalHSToCloud()).catch(e=>console.error(e)),120);
+ if(!cloudIsReady()||cloudLoadInFlight||cloudPushInFlight)return;
+ cloudLoadInFlight=true;
+ try{
+   setCloudSyncState('syncing');
+   // No trusted baseline on this device: download the whole shared copy.
+   if(!BackstageRecords.baselineMatches(data)){
+     const rows=await BackstageRecords.fetchAll(supabaseClient);
+     if(!rows.length){setCloudSyncState('error','Could not read the shared company save. If you have just created your account, a director needs to approve it (Crew Management → Account Approvals). No local or cloud data was changed.');return;}
+     const identityChanged=cloudAdoptRemote(rows);
+     setCloudHeader();setCloudSyncState('synced');render();
+     setTimeout(()=>syncCloudHSIndex().then(()=>syncLocalHSToCloud()).catch(e=>console.error(e)),120);
+     if(identityChanged||BackstageRecords.pending(cloudLocalPayload())){cloudMutationVersion++;cloudDirty=true;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>cloudPush(),250);}
+     return;
+   }
+   // Otherwise fetch only what changed since the last sync. Records edited on
+   // this device and not yet saved are left alone; the save resolves them.
+   const applied=await BackstageRecords.pullChanges(supabaseClient,data,cloudToCloud);
+   cloudVersion=BackstageRecords.stamp()||cloudVersion||new Date().toISOString();
+   persistCloudSyncStamp(new Date().toISOString());
+   if(applied){cloudApplying=true;try{applyCraigCloudIdentityMerge(data);normalizeDataShape();persistMainData();}finally{cloudApplying=false;}render();setTimeout(()=>syncCloudHSIndex().catch(e=>console.error(e)),120);}
+   cloudConflict=false;setCloudHeader();
+   if(BackstageRecords.pending(cloudLocalPayload())){cloudMutationVersion++;cloudDirty=true;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>cloudPush(),250);}
+   else{cloudDirty=false;setCloudSyncState('synced');}
+ }catch(e){console.error('Cloud load failed',e);setCloudSyncState('error',e?.message||String(e));}
+ finally{cloudLoadInFlight=false;}
 }
 function cleanupPortalooEventMirrors(){
   if(!Array.isArray(data.events)||!Array.isArray(data.portalooJobs)||!data.portalooJobs.length)return;
@@ -1435,32 +1438,24 @@ function normalizeDataShape(){
 async function cloudPush(){
  if(!cloudIsReady()||cloudApplying)return false;
  if(cloudPushInFlight)return false;
- if(cloudConflict){setCloudSyncState('error','A newer shared version exists. Local edits are preserved and have not been uploaded. Refresh from Cloud only after reviewing those edits.');return false;}
- if(!cloudVersion){setCloudSyncState('error','No confirmed cloud revision is loaded on this device. Download the shared company data before saving.');return false;}
+ if(!cloudVersion||!BackstageRecords.baselineMatches(data)){setCloudSyncState('error','This device has not finished downloading the shared company data yet. Your changes are kept and will be sent once it has.');if(!cloudLoadInFlight)setTimeout(()=>cloudLoad(),0);return false;}
  cloudPushInFlight=true;
  setCloudSyncState('syncing');
- // Capture one stable payload. A concurrent edit during this request remains dirty
- // and will be sent separately against the revision returned by this save.
+ // Edits made while this save is in flight are sent by a follow-up save.
  const mutationAtStart=cloudMutationVersion;
  try{
    if(window.BackstagePhotos)await window.BackstagePhotos.uploadPending();
-   const payload=window.BackstagePhotos?window.BackstagePhotos.toCloud(cloudStatePayload()):cloudStatePayload();
-   const {data:savedAt,error}=await supabaseClient.rpc('backstage_save_regency_state_v1',{
-     p_org_id:REGENCY_ORG_ID,
-     p_state:payload,
-     p_expected_updated_at:cloudVersion
-   });
-   if(error)throw error;
-   const revision=Array.isArray(savedAt)?savedAt[0]:savedAt;
-   if(!revision){cloudConflict=true;throw new Error('CLOUD_CONFLICT: Another device changed the shared company data. Your local edits have been kept and were not uploaded.');}
-   cloudVersion=revision;
+   const result=await BackstageRecords.push(supabaseClient,cloudLocalPayload(),data);
+   persistMainData();
+   if(result.conflicts.length){cloudApplying=true;try{normalizeDataShape();persistMainData();}finally{cloudApplying=false;}render();notifyCloudConflicts(result.conflicts);}
    cloudConflict=false;
    cloudLastError='';
-   persistCloudSyncStamp(revision);
+   cloudVersion=BackstageRecords.stamp()||cloudVersion;
+   persistCloudSyncStamp(new Date().toISOString());
    cloudDirty=cloudMutationVersion!==mutationAtStart;
    setCloudSyncState(cloudDirty?'syncing':'synced');
    setCloudHeader();
-   if(cloudDirty&&!cloudConflict){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>cloudPush(),250);}
+   if(cloudDirty){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>cloudPush(),250);}
    return true;
  }catch(e){
    console.error('Protected cloud save failed',e);
@@ -1474,7 +1469,7 @@ async function cloudPush(){
 async function cloudDownloadFromCloud(){
  if(!cloudIsReady())return alert('Log in to Regency Cloud first.');
  if(!confirm('Download the shared company data from the Regency cloud to this device? Any unsynced local changes on this device will be replaced.'))return;
- try{const row=await cloudFetchRemote();if(!row?.state?._cloudInitialized)return alert('There is no company data in the cloud yet. Upload your main device first.');const clean=JSON.parse(JSON.stringify(row.state));delete clean._cloudInitialized;delete clean._cloudSavedAt;const identityChanged=applyCraigCloudIdentityMerge(clean);cloudApplying=true;data=clean;normalizeDataShape();persistMainData();cloudApplying=false;cloudDirty=false;cloudConflict=false;cloudVersion=row.updated_at||null;persistCloudSyncStamp(row.updated_at||new Date().toISOString());await syncCloudHSIndex();setCloudSyncState('synced');setCloudHeader();render();closeModal();if(identityChanged){cloudDirty=true;await cloudPush();}alert('Shared company data downloaded to this device.')}catch(e){console.error(e);cloudApplying=false;setCloudSyncState('error',e?.message||String(e));alert(`Cloud download failed. ${e?.message||'Check your Supabase setup.'}`)}
+ try{const rows=await BackstageRecords.fetchAll(supabaseClient);if(!rows.length)return alert('There is no company data in the cloud yet, or this login has not been approved.');const identityChanged=cloudAdoptRemote(rows);await syncCloudHSIndex();setCloudSyncState('synced');setCloudHeader();render();closeModal();if(identityChanged){cloudMutationVersion++;cloudDirty=true;await cloudPush();}alert('Shared company data downloaded to this device.')}catch(e){console.error(e);cloudApplying=false;setCloudSyncState('error',e?.message||String(e));alert(`Cloud download failed. ${e?.message||'Check your Supabase setup.'}`)}
 }
 async function cloudSyncNow(){
  if(!cloudIsReady())return alert('Log in to Regency Cloud first.');
@@ -1493,20 +1488,20 @@ function setCloudStateAfterRemote(){cloudConflict=false;setCloudSyncState('synce
 function subscribeCloud(){
  if(!supabaseClient||!cloudSession)return;
  if(cloudChannel){supabaseClient.removeChannel(cloudChannel).catch(()=>{});cloudChannel=null;}
- cloudChannel=supabaseClient.channel('regency-state-sync')
-   .on('postgres_changes',{event:'*',schema:'public',table:'regency_state',filter:`org_id=eq.${REGENCY_ORG_ID}`},payload=>{
-     if(payload.new?.updated_by===cloudSession?.user?.id)return;
-     const remote=payload.new?.state;if(!remote?._cloudInitialized)return;
-     const clean=JSON.parse(JSON.stringify(remote));delete clean._cloudInitialized;delete clean._cloudSavedAt;
-     const remoteIdentityChanged=applyCraigCloudIdentityMerge(clean);
-     const localIdentityChanged=applyCraigCloudIdentityMerge(data);
-     if(cloudDirty){cloudConflict=true;setCloudSyncState('error','Another device changed the shared company data while this device had unsynced edits. Local edits have been preserved and were not merged or uploaded.');}
-     else{cloudApplying=true;data=clean;normalizeDataShape();persistMainData();cloudApplying=false;cloudVersion=payload.new?.updated_at||cloudVersion;persistCloudSyncStamp(cloudVersion||new Date().toISOString());setCloudStateAfterRemote();render();setTimeout(()=>syncCloudHSIndex(),120);if(remoteIdentityChanged||localIdentityChanged){cloudDirty=true;cloudPush();}}
+ cloudChannel=supabaseClient.channel('backstage-records-sync')
+   .on('postgres_changes',{event:'*',schema:'public',table:'backstage_records',filter:`org_id=eq.${REGENCY_ORG_ID}`},payload=>{
+     const row=payload.new;if(!row||!row.collection||cloudApplying)return;
+     if(!BackstageRecords.baselineMatches(data))return;
+     if(!BackstageRecords.applyRealtime(data,row,cloudToCloud))return;
+     // Several rows usually arrive together: redraw once.
+     clearTimeout(cloudRealtimeTimer);
+     cloudRealtimeTimer=setTimeout(()=>{cloudApplying=true;try{applyCraigCloudIdentityMerge(data);normalizeDataShape();persistMainData();}finally{cloudApplying=false;}setCloudStateAfterRemote();render();setTimeout(()=>syncCloudHSIndex().catch(e=>console.error(e)),120);},150);
    })
-   .subscribe(status=>{if(status==='SUBSCRIBED')setCloudSyncState(cloudDirty?'syncing':'synced');else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setCloudSyncState('error','Realtime connection could not be established. The app will retry on reconnect.');});
+   .subscribe(status=>{if(status==='SUBSCRIBED'){setCloudSyncState(cloudDirty?'syncing':'synced');if(BackstageRecords.baselineMatches(data))setTimeout(()=>cloudLoad(),0);}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setCloudSyncState('error','Realtime connection could not be established. The app will retry on reconnect.');});
 }
 window.addEventListener('online',()=>{if(cloudIsReady()){if(cloudDirty)cloudPush();else cloudLoad()}});
 window.addEventListener('focus',()=>{if(cloudIsReady()&&!cloudDirty)cloudLoad()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!cloudIsReady())return;if(cloudDirty)cloudPush();else cloudLoad();});
 function applyCraigCloudIdentityMerge(target){
  if(!target || !Array.isArray(target.users))return false;
  const loginId='83f4767c-6352-4fd3-9f4c-81fce5f620e6';
