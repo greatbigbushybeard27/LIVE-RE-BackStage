@@ -1430,7 +1430,7 @@ function cleanupPortalooEventMirrors(){
 }
 
 function normalizeDataShape(){
- data=data||{};data.items=data.items||[];data.jobs=data.jobs||[];data.history=data.history||[];data.users=data.users||[];data.vans=data.vans||[];data.portalooJobs=data.portalooJobs||[];data.portalooEquipment=data.portalooEquipment||[];data.furnitureProps=data.furnitureProps||[];data.powerEquipment=data.powerEquipment||[];data.paChillersEquipment=data.paChillersEquipment||[];data.marqueeEquipment=data.marqueeEquipment||[];data.settings=data.settings||{requireCrewLogin:false};data.marqueeJobs=data.marqueeJobs||[];data.events=data.events||[];data.tasks=data.tasks||[];data.hours=data.hours||[];data.expenseClaims=Array.isArray(data.expenseClaims)?data.expenseClaims:[];data.vehicleMaintenance=Array.isArray(data.vehicleMaintenance)?data.vehicleMaintenance:[];data.vehicleDefects=Array.isArray(data.vehicleDefects)?data.vehicleDefects:[];data.hsCloud=data.hsCloud||{documents:[],videos:[]};data.hsCloud.documents=Array.isArray(data.hsCloud.documents)?data.hsCloud.documents:[];data.hsCloud.videos=Array.isArray(data.hsCloud.videos)?data.hsCloud.videos:[];cleanupPortalooEventMirrors();data.users.forEach(u=>{u.role=normalizeRole(u.role);if(u.loginEnabled===undefined)u.loginEnabled=true;if(u.authUserId && !(String(u.id)==='user-muq3mz6d-c8ci' && u.authUserId==='83f4767c-6352-4fd3-9f4c-81fce5f620e6' && u.role==='director'))u.cloudOnly=true});data.settings.showClosedEventJobs=data.settings.showClosedEventJobs!==false;data.settings.showClosedPortalooJobs=data.settings.showClosedPortalooJobs!==false;data.settings.showClosedHireVehicleBookings=data.settings.showClosedHireVehicleBookings!==false;normalizeStockInventory();data.events.forEach(ensureEventShape);
+ data=data||{};data.items=data.items||[];data.jobs=data.jobs||[];data.history=data.history||[];data.users=data.users||[];data.vans=data.vans||[];data.portalooJobs=data.portalooJobs||[];data.portalooEquipment=data.portalooEquipment||[];data.furnitureProps=data.furnitureProps||[];data.powerEquipment=data.powerEquipment||[];data.paChillersEquipment=data.paChillersEquipment||[];data.marqueeEquipment=data.marqueeEquipment||[];data.settings=data.settings||{requireCrewLogin:false};data.marqueeJobs=data.marqueeJobs||[];data.events=data.events||[];data.tasks=data.tasks||[];data.hours=data.hours||[];data.expenseClaims=Array.isArray(data.expenseClaims)?data.expenseClaims:[];data.vehicleMaintenance=Array.isArray(data.vehicleMaintenance)?data.vehicleMaintenance:[];data.vehicleDefects=Array.isArray(data.vehicleDefects)?data.vehicleDefects:[];data.hsCloud=data.hsCloud||{documents:[],videos:[]};data.hsCloud.documents=Array.isArray(data.hsCloud.documents)?data.hsCloud.documents:[];data.hsCloud.videos=Array.isArray(data.hsCloud.videos)?data.hsCloud.videos:[];cleanupPortalooEventMirrors();data.users.forEach(u=>{u.role=normalizeRole(u.role);if(u.loginEnabled===undefined)u.loginEnabled=true;if(u.authUserId && !(String(u.id)==='user-muq3mz6d-c8ci' && u.authUserId==='83f4767c-6352-4fd3-9f4c-81fce5f620e6' && u.role==='director'))u.cloudOnly=true});data.settings.showClosedEventJobs=data.settings.showClosedEventJobs!==false;data.settings.showClosedPortalooJobs=data.settings.showClosedPortalooJobs!==false;data.settings.showClosedHireVehicleBookings=data.settings.showClosedHireVehicleBookings!==false;normalizeStockInventory();data.events.forEach(ensureEventShape);if(window.BackstagePhotos)window.BackstagePhotos.schedule();
 }
 async function cloudPush(){
  if(!cloudIsReady()||cloudApplying)return false;
@@ -1443,7 +1443,8 @@ async function cloudPush(){
  // and will be sent separately against the revision returned by this save.
  const mutationAtStart=cloudMutationVersion;
  try{
-   const payload=cloudStatePayload();
+   if(window.BackstagePhotos)await window.BackstagePhotos.uploadPending();
+   const payload=window.BackstagePhotos?window.BackstagePhotos.toCloud(cloudStatePayload()):cloudStatePayload();
    const {data:savedAt,error}=await supabaseClient.rpc('backstage_save_regency_state_v1',{
      p_org_id:REGENCY_ORG_ID,
      p_state:payload,
@@ -5849,6 +5850,7 @@ if(publicToken){window.addEventListener('load',()=>window.openHireAgreementCusto
 </script>
 <!-- Feature modules: loaded directly so they work on first open and on any host
      (previously only added by the Netlify edge function / service worker). -->
+<script src="photo-storage.js?v=1"></script>
 <script src="equipment-profiles.js?v=1"></script>
 <script src="timesheet-period-fix-v4.js?v=4"></script>
 <script src="equipment-qr-labels.js?v=1"></script>
@@ -5857,6 +5859,6 @@ if(publicToken){window.addEventListener('load',()=>window.openHireAgreementCusto
 <script src="customer-supplier-directory.js?v=1"></script>
 <script src="enhanced-pay-rates.js?v=71.80"></script>
 <script src="account-approvals.js?v=1"></script>
-<link rel="stylesheet" href="sleek-ui.css?v=2" id="backstage-sleek-ui">
+<link rel="stylesheet" href="sleek-ui.css?v=3" id="backstage-sleek-ui">
 </body>
 </html>

@@ -117,3 +117,6 @@ body:not(.light-theme) #headerNotificationsButton svg * {
 #backstageMenuButton svg { width: 28px !important; height: 28px !important; }
 #headerSearchButton svg,
 #headerNotificationsButton svg { width: 27px !important; height: 27px !important; }
+
+/* Photo references show only once their secure link is ready. */
+img[src^="sbphoto:"]{visibility:hidden}

@@ -1,11 +1,14 @@
 /* Backstage PWA recovery worker.
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  */
-const CACHE_NAME = 'backstage-pwa-v29';
+const CACHE_NAME = 'backstage-pwa-v30';
+// Photos from the private regency-photos bucket. Files are named by content
+// hash and never change, so a cached copy is always right (and works offline).
+const PHOTO_CACHE = 'regency-photos-v1';
 const CORE = [
   './',
   './index.html',
-  './sleek-ui.css?v=2',
+  './sleek-ui.css?v=3',
   './V71.77B-CREW-WORKFLOW.js?v=71.77B3',
   './notification-header.js?v=transparent-header-icons-2-nofreeze',
   './equipment-profiles.js?v=1',
@@ -16,6 +19,7 @@ const CORE = [
   './customer-supplier-directory.js?v=1',
   './enhanced-pay-rates.js?v=71.80',
   './account-approvals.js?v=1',
+  './photo-storage.js?v=1',
   './regency-label-logo.svg',
   './manifest.webmanifest',
   './casual-induction.html',
@@ -54,6 +58,18 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.pathname.includes('/storage/v1/object/sign/regency-photos/photos/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(PHOTO_CACHE);
+      const key = url.origin + url.pathname; // the signed token changes; the file does not
+      const hit = await cache.match(key);
+      if (hit) return hit;
+      const fresh = await fetch(request.url, { mode: 'cors', credentials: 'omit' });
+      if (fresh.ok) cache.put(key, fresh.clone()).catch(() => {});
+      return fresh;
+    })());
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   event.respondWith((async () => {
