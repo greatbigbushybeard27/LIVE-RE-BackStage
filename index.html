@@ -4279,23 +4279,7 @@ body.light-theme .calendar-view-tabs button.active{background:#2E7D57!important;
  const rows=()=>{data.staffCalendar=Array.isArray(data.staffCalendar)?data.staffCalendar:[];return data.staffCalendar};
  const save=()=>{if(typeof persist==='function')persist();else if(typeof saveData==='function')saveData()};
  let month=new Date();month.setDate(1);
- window.renderStaffCalendar=function(){
-  const host=document.getElementById('staffCalendar'),u=me();if(!host)return;
-  if(!u){host.innerHTML='<div class="card"><h2>Crew Calendar</h2><p>Please log in.</p></div>';return}
-  const users=(data.users||[]).filter(x=>x&&x.id),target=manager()?(users.find(x=>String(x.id)===String(window._scUser||u.id))||u):u,type=target.staffType||'Full-time';
-  const first=new Date(month.getFullYear(),month.getMonth(),1),offset=(first.getDay()+6)%7,count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate(),ym=key(month).slice(0,7);
-  const entries=rows().filter(x=>String(x.userId)===String(target.id)&&x.startDate<=ym+'-31'&&x.endDate>=ym+'-01'),map={};
-  entries.forEach(x=>{let d=new Date(x.startDate+'T12:00:00'),end=new Date(x.endDate+'T12:00:00');for(let i=0;d<=end&&i<370;i++,d.setDate(d.getDate()+1))(map[key(d)]||(map[key(d)]=[])).push(x)});
-  let cells=Array(offset).fill('<div class="sc-empty"></div>');
-  for(let n=1;n<=count;n++){const d=new Date(month.getFullYear(),month.getMonth(),n,12),k=key(d),r=map[k]||[],leave=r.some(x=>x.kind!=='Shift'),shift=r.some(x=>x.kind==='Shift'),pattern=type==='Full-time'&&d.getDay()>0&&d.getDay()<6;cells.push(`<button class="sc-day ${leave?'sc-leave':shift?'sc-shift':pattern?'sc-pattern':''}" onclick="staffCalendarSelect('${k}')"><b>${n}</b><small>${leave?'Unavailable':shift?'Agreed shift':pattern?'Normal working day':''}</small></button>`)}
-  host.innerHTML=`<style>#staffCalendar .sc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#staffCalendar .sc-day{min-height:62px;padding:5px 3px;text-align:left;border:1px solid var(--regency-border);border-radius:9px;background:var(--regency-panel-2);color:var(--regency-text);min-width:0}#staffCalendar .sc-day b,#staffCalendar .sc-day small{display:block}#staffCalendar .sc-day small{font-size:9px;line-height:1.2;margin-top:4px}#staffCalendar .sc-empty{min-height:1px}#staffCalendar .sc-pattern{border-color:#426d54;background:rgba(54,112,75,.13)}#staffCalendar .sc-shift{border-color:#bd8c36;background:rgba(189,140,54,.17)}#staffCalendar .sc-leave{border-color:#bd6464;background:rgba(189,100,100,.18)}</style>
-  <div class="card"><div class="section-head"><div><h2 style="margin:0">📅 Crew Calendar</h2><p class="muted">Team rota, holidays and agreed shifts.</p></div><div class="actions"><button class="secondary" onclick="staffCalendarMove(-1)">‹</button><b>${month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</b><button class="secondary" onclick="staffCalendarMove(1)">›</button></div></div>
-  ${manager()?`<label>Crew member<select onchange="window._scUser=this.value;renderStaffCalendar()">${users.map(x=>`<option value="${E(x.id)}" ${String(x.id)===String(target.id)?'selected':''}>${E(x.name)}</option>`).join('')}</select></label>`:''}
-  <p class="small muted">🟢 Normal weekday pattern · 🟡 Agreed shift · 🔴 Holiday / unavailable</p><div class="sc-grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="small muted" style="text-align:center">${x}</div>`).join('')}${cells.join('')}</div></div>
-  <div class="card"><h3>${E(target.name)} · ${E(type)}</h3><p class="muted">${manager()?'Manager view. Select a date to add an entry.':'Select any dates, including weekends, to mark holiday or unavailable. No approval is needed.'}</p>
-  ${!manager()?`<div class="actions"><button onclick="staffCalendarForm('Holiday')">＋ Add Holiday</button><button class="secondary" onclick="staffCalendarForm('Unavailable')">＋ Unavailable</button>${type==='Casual'?`<button class="secondary" onclick="staffCalendarForm('Shift')">＋ Agreed Shift</button>`:''}</div>`:''}
-  ${entries.sort((a,b)=>a.startDate.localeCompare(b.startDate)).map(x=>`<div style="padding:10px 0;border-top:1px solid var(--regency-border)"><b>${x.kind==='Shift'?'🟡 Agreed shift':x.kind==='Holiday'?'🔴 Holiday':'🔴 Unavailable'}</b><div class="muted small">${E(x.startDate)}${x.endDate!==x.startDate?' to '+E(x.endDate):''}${x.note?' · '+E(x.note):''}</div><button class="secondary" onclick="staffCalendarDelete('${E(x.id)}')">Remove</button></div>`).join('')||'<p class="muted">No calendar entries this month.</p>'}</div>`;
- };
+ /* removed: superseded renderStaffCalendar (see V71.53 unified roster) */
  window.staffCalendarMove=n=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);renderStaffCalendar()};
  window.staffCalendarSelect=k=>{window._scDate=k;staffCalendarForm('Holiday')};
  window.staffCalendarForm=function(kind){const u=me();if(!u)return;const target=manager()?(data.users||[]).find(x=>String(x.id)===String(window._scUser||u.id))||u:u;const date=window._scDate||key(new Date());if(kind==='Shift'&&(target.staffType||'Full-time')!=='Casual'&&!manager())return alert('Agreed shifts are for casual staff.');openModal(`<h2>${kind==='Shift'?'Add agreed shift':kind==='Holiday'?'Add holiday':'Mark unavailable'}</h2><p class="muted">${E(target.name)}</p><label>From<input lang="en-GB" id="sc_start" type="date" value="${date}"></label><label>To<input lang="en-GB" id="sc_end" type="date" value="${date}"></label><label>Note (optional)<input id="sc_note" maxlength="160"></label><div class="actions"><button class="secondary" onclick="closeModal()">Cancel</button><button onclick="staffCalendarSave('${kind}','${E(target.id)}')">Save</button></div>`)}
@@ -4336,7 +4320,7 @@ window.saveCrewCapability=function(userId,field,value,checked){
  save();
 };
 
-function skillEditor(u){skills(u);return `<div class="profile-section" id="crewSkillsBlock"><h3>🧰 Skills &amp; Capabilities</h3><p class="muted">Select the crew roles and qualifications you can undertake. Add certificates and expiry dates in My Documents.</p><b>Crew roles</b><div class="create-grid">${roles.map(x=>`<label class="small"><input type="checkbox" ${u.crewRoles.includes(x)?'checked':''} onchange="crewSkillToggle('crewRoles','${x}',this.checked)"> ${x}</label>`).join('')}</div><b style="display:block;margin-top:12px">Additional qualifications</b><div class="create-grid">${quals.map(x=>`<label class="small"><input type="checkbox" ${u.crewQualifications.includes(x)?'checked':''} onchange="crewSkillToggle('crewQualifications','${x}',this.checked)"> ${x}</label>`).join('')}</div></div>`}
+
 window.crewSkillToggle=function(field,value,on){const u=me();if(!u)return;skills(u);u[field]=on?[...new Set([...u[field],value])]:u[field].filter(x=>x!==value);save()};
 function expiryStatus(doc){if(!doc.expiryDate)return 'Expiry not entered';const days=Math.ceil((new Date(doc.expiryDate+'T23:59:59')-new Date())/86400000);return days<0?'Expired':days<=30?'Expires soon':'Valid'}
 window.setCrewDocExpiry=function(id,v){const d=docStore().find(x=>String(x.id)===String(id));if(!d)return;d.expiryDate=v||'';save();renderMyDocuments();};
@@ -4357,7 +4341,7 @@ function patchDocs(){
 }
 /* Skills are managed centrally by Directors in Crew Management, not in personal profiles. */
 function staffRows(){return arr('staffCalendar')}
-function monthKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+
 let calMonth=new Date();calMonth.setDate(1);
 function jobLabel(id){const all=[...(data.events||[]),...(data.jobs||[]),...(data.portalooJobs||[])];const j=all.find(x=>String(x.id)===String(id));return j?.name||j?.title||'Staffing request'}
 window.staffRequestForm=function(){
@@ -4394,68 +4378,17 @@ window.reviewStaffApplication=function(reqId,appId,decision){if(!manager())retur
 window.closeStaffRequest=function(id){if(!manager())return;const r=arr('staffRequests').find(x=>x.id===id);if(r){r.status='Closed';save();renderStaffCalendar()}};
 let staffCalendarView='week',staffCalendarFilter='All Staff',staffCalendarDate=new Date();
 staffCalendarDate.setHours(12,0,0,0);
-function fmtDate(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
-function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+
 function staffType(u){
  const values=[u?.staffType,u?.employmentType,u?.employmentCategory,u?.crewType].filter(v=>v!==undefined&&v!==null).map(v=>String(v).trim().toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '));
  if(values.some(raw=>['casual','part time','parttime','part time crew'].includes(raw)))return 'Part Time Crew';
  if(values.some(raw=>['regular crew','full time','fulltime','full time crew'].includes(raw)))return 'Regular Crew';
  return 'Unassigned';
 }
-window.setStaffCalendarView=function(v){if(['day','week','month'].includes(v)){staffCalendarView=v;renderStaffCalendar()}};
-window.setStaffCalendarFilter=function(v){staffCalendarFilter=v;renderStaffCalendar()};
-window.renderStaffCalendar=function(){
- const host=document.getElementById('staffCalendar');if(!host)return;const u=me();if(!u){host.innerHTML='<div class="card">Please log in to view the Crew Calendar.</div>';return}
- const isMgr=manager(),requests=arr('staffRequests').filter(r=>r.status!=='Closed');
- const users=(data.users||[]).filter(x=>x&&x.id&&String(x.name||'').trim().toLowerCase()!=='regency crew').filter(x=>staffCalendarFilter==='All Staff'||staffType(x)===staffCalendarFilter);
- const visible=isMgr?users:users.filter(x=>String(x.id)===String(u.id));
- let start=new Date(staffCalendarDate),days=1;
- if(staffCalendarView==='week'){const offset=(start.getDay()+6)%7;start.setDate(start.getDate()-offset);days=7}
- if(staffCalendarView==='month'){start=new Date(start.getFullYear(),start.getMonth(),1,12);days=new Date(start.getFullYear(),start.getMonth()+1,0).getDate()}
- const realDates=Array.from({length:days},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d});
- const dates=staffCalendarView==='month'?[...Array((new Date(start.getFullYear(),start.getMonth(),1).getDay()+6)%7).fill(null),...realDates,...Array((7-(realDates.length+((new Date(start.getFullYear(),start.getMonth(),1).getDay()+6)%7))%7)%7).fill(null)]:realDates;
- const endKey=dayKey(realDates[realDates.length-1]),startKey=dayKey(realDates[0]);
- const title=staffCalendarView==='day'?fmtDate(start):staffCalendarView==='week'?`${fmtDate(realDates[0])} – ${fmtDate(realDates[6])}`:start.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
- const firstNames={};(data.users||[]).filter(p=>p&&p.id&&String(p.name||'').trim().toLowerCase()!=='regency crew').forEach(p=>{const f=String(p.name||'').trim().split(/\s+/)[0].toLowerCase();firstNames[f]=(firstNames[f]||0)+1});
- const displayName=p=>{const parts=String(p.name||'Crew').trim().split(/\s+/),first=parts[0]||'Crew';return firstNames[first.toLowerCase()]>1&&parts.length>1?first+' '+parts[1][0].toUpperCase():first};
- const rowsHtml=visible.map(person=>{
-  const squares=dates.map(d=>d?`<div class="sc-day-block" data-calendar-date="${dayKey(d)}"></div>`:'<div class="sc-day-block blank"></div>').join('');
-  return `<div class="sc-person-row" data-crew-profile-id="${escx(person.id)}"><div class="sc-person-name"><b>${escx(displayName(person))}</b></div><div class="sc-bigtrack ${staffCalendarView}">${squares}</div></div>`;
- }).join('');
- const requestsHtml=requests.map(r=>{const apps=r.applications||[],accepted=apps.filter(a=>a.status==='Accepted').length,applied=apps.filter(a=>a.status==='Pending').length,needed=Object.values(r.required||{}).reduce((s,n)=>s+n,0),applicable=Object.entries(r.required||{}).filter(([role,n])=>n>0).map(([role,n])=>`${role}: ${n}`).join(' · ');return `<div class="card sr-card"><div class="section-head"><div><h3 style="margin:0">${escx(r.title||jobLabel(r.jobId))}</h3><div class="muted small">${r.startDate}${r.endDate!==r.startDate?' to '+r.endDate:''} · ${r.startTime||''}–${r.finishTime||''}</div></div><span class="badge">${accepted}/${needed} filled</span></div><p class="small">${escx(applicable)}${(r.qualifications||[]).length?' · Skills: '+r.qualifications.map(escx).join(', '):''}</p>${r.notes?`<p class="muted small">${escx(r.notes)}</p>`:''}<p class="small muted">${applied} pending applications · ${apps.length} total applications</p>${isMgr?`<details><summary>Review crew applications (${apps.length})</summary>${apps.map(a=>`<div class="sr-app"><b>${escx(a.name)}</b><span class="small muted">${escx(a.role||'Crew')} · ${escx(a.status)}</span>${a.status==='Pending'?`<button onclick="reviewStaffApplication('${r.id}','${a.id}','Accept')">Select</button><button class="secondary" onclick="reviewStaffApplication('${r.id}','${a.id}','Decline')">Decline</button>`:''}</div>`).join('')||'<p class="muted">No applications yet.</p>'}</details><button class="secondary" onclick="closeStaffRequest('${r.id}')">Close request</button>`:`${Object.entries(r.required||{}).filter(([role,n])=>n>0).map(([role,n])=>`<button onclick="applyStaffRequest('${r.id}','${escx(role)}')">Request · ${escx(role)}</button>`).join('')}${!(Object.values(r.required||{}).some(n=>n>0))&&(r.qualifications||[]).length?`<button onclick="applyStaffRequest('${r.id}','')">Request this shift</button>`:''}`}</div>`}).join('');
- host.innerHTML=`<style>
- #staffCalendar .sc-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
- #staffCalendar .sc-calendar-scroll{overflow-x:auto;max-width:100%;padding-bottom:5px}
- #staffCalendar .sc-calendar-grid{min-width:${staffCalendarView==='month'?'720px':staffCalendarView==='week'?'620px':'300px'}}
- #staffCalendar .sc-person-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--regency-border)}
- #staffCalendar .sc-person-name{position:sticky;left:0;z-index:2;background:var(--regency-panel);min-height:42px;display:flex;align-items:center;padding-right:4px}
- #staffCalendar .sc-person-name b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #staffCalendar .sc-bigtrack{display:grid;gap:4px;grid-template-columns:repeat(var(--sc-days),minmax(0,1fr))}
- #staffCalendar .sc-day-block{position:relative;display:block;width:100%;height:42px;min-width:0;padding:0;border-radius:6px;border:1px solid #202020!important;background:#000000!important;background-color:#000000!important;cursor:default;box-shadow:none!important;outline:none!important}
- #staffCalendar .sc-bigtrack.day .sc-day-block{height:54px}
- #staffCalendar .sc-bigtrack.month{gap:3px;grid-template-columns:repeat(7,minmax(0,1fr))}
- #staffCalendar .sc-bigtrack.month .sc-day-block{height:32px;color:#173022;font-size:11px;font-weight:700}
- #staffCalendar .sc-day-block.blank{visibility:hidden;pointer-events:none}
- #staffCalendar .sc-day-block.db-shift{background:#8a6425!important;background-color:#8a6425!important;border:2px solid #e0ad4e!important;color:#fff7e7!important;font-weight:900!important;font-size:17px!important;text-align:center!important;line-height:38px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important}
- #staffCalendar .sc-day-head{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;margin:12px 0 4px}
- #staffCalendar .sc-day-head .sc-day-labels{display:grid;grid-template-columns:repeat(var(--sc-days),minmax(0,1fr));gap:4px}
- #staffCalendar .sc-day-head span{text-align:center;font-size:10px;font-weight:800;color:var(--regency-muted);white-space:nowrap}
- #staffCalendar .sc-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;width:100%}
- #staffCalendar .sc-filter button{width:100%;padding:9px 4px;font-size:12px;white-space:nowrap}
- #staffCalendar .sc-filter button.active{background:#285c3e;border-color:#4d9568;color:#f1fff4}
- #staffCalendar .sc-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px}
- #staffCalendar .sc-legend span{display:flex;align-items:center;gap:6px}
- #staffCalendar .sc-legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
- #staffCalendar .sr-card{margin:10px 0}#staffCalendar .sr-app{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--regency-border)}
- </style>
- <div class="card"><div class="sc-toolbar"><div><h2 style="margin:0">📅 Crew Calendar</h2><p class="muted">Blank calendar baseline. All day blocks are neutral black.</p></div><div class="actions"><button class="secondary" onclick="staffCalMove(-1)">‹</button><b>${title}</b><button class="secondary" onclick="staffCalMove(1)">›</button><button class="secondary" onclick="staffCalendarToday()">Today</button></div></div>
- ${isMgr?`<div class="sc-filter">${['All Staff','Regular Crew','Part Time Crew'].map(v=>`<button class="${staffCalendarFilter===v?'active':'secondary'}" onclick="setStaffCalendarFilter('${v}')">${v}</button>`).join('')}</div>`:''}
- <div class="sc-filter">${['day','week','month'].map(v=>`<button class="${staffCalendarView===v?'active':'secondary'}" onclick="setStaffCalendarView('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>
- <div class="sc-calendar-scroll"><div class="sc-calendar-grid"><div class="sc-day-head" style="--sc-days:${staffCalendarView==='month'?7:days}"><span></span><div class="sc-day-labels">${(staffCalendarView==='month'?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:dates).map(d=>{const isToday=typeof d!=='string'&&d&&dayKey(d)===dayKey(new Date());return `<span class="${isToday?'today-col':''}">${typeof d==='string'?d:d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}</span>`}).join('')}</div></div>
- <div style="--sc-days:${staffCalendarView==='month'?7:days}">${rowsHtml||'<p class="muted">No staff match this filter.</p>'}</div></div></div>
-</div>
- <div class="card"><div class="section-head"><div><h2>📣 ${isMgr?'Staff Requests':'Available Shifts'}</h2><p class="muted">${isMgr?'Publish extra crew requirements and select applicants.':'Browse shifts and put your name forward.'}</p></div>${isMgr?'<button onclick="staffRequestForm()">＋ New request</button>':''}</div>${requestsHtml||'<p class="muted">No open staffing requests.</p>'}</div>`;
-};
+/* removed: superseded setStaffCalendarView (see V71.53 unified roster) */
+/* removed: superseded setStaffCalendarFilter (see V71.53 unified roster) */
+/* removed: superseded renderStaffCalendar (see V71.53 unified roster) */
 
 window.openStaffDayNote=function(userId,date){
  const u=me(),person=(data.users||[]).find(x=>String(x.id)===String(userId));if(!u||!person)return;
@@ -4478,8 +4411,8 @@ window.deleteStaffDayNote=function(userId,date){
  data.staffCalendarNotes=(data.staffCalendarNotes||[]).filter(n=>!(String(n.userId)===String(userId)&&n.date===date));save();closeModal();renderStaffCalendar();
 };
 
-window.staffCalendarToday=function(){staffCalendarDate=new Date();staffCalendarDate.setHours(12,0,0,0);renderStaffCalendar()};
-window.staffCalMove=function(n){if(staffCalendarView==='day')staffCalendarDate.setDate(staffCalendarDate.getDate()+n);else if(staffCalendarView==='week')staffCalendarDate.setDate(staffCalendarDate.getDate()+7*n);else staffCalendarDate=new Date(staffCalendarDate.getFullYear(),staffCalendarDate.getMonth()+n,15);renderStaffCalendar()};
+/* removed: superseded staffCalendarToday (see V71.53 unified roster) */
+/* removed: superseded staffCalMove (see V71.53 unified roster) */
 const oldForm=window.staffCalendarForm;
 window.staffCalendarForm=function(kind){if(kind==='Shift'){const u=me();if(!u)return;openModal(`<h2>Add agreed shift</h2><label>Date<input lang="en-GB" type="date" id="sc_start" value="${today()}"></label><label>Note<input id="sc_note"></label><button onclick="staffCalendarSave('Shift','${escx(u.id)}')">Save</button>`);return}oldForm(kind)};
 patchDocs();
@@ -4540,7 +4473,7 @@ window.renderCrewAvailableShifts=function(){const u=me();const host=document.get
 
 // Calendar: green availability, red unavailable, amber confirmed bookings.
 let calDate=new Date();calDate.setDate(1);
-window.renderStaffCalendar=function(){const host=document.getElementById('staffCalendar'),u=me();if(!host)return;if(!u){host.innerHTML='<div class="card"><h2>Crew Calendar</h2><p>Please log in.</p></div>';return;}const users=(data.users||[]).filter(x=>x&&x.id),target=director()?(users.find(x=>String(x.id)===String(window._scUser||u.id))||u):u;const first=new Date(calDate.getFullYear(),calDate.getMonth(),1),offset=(first.getDay()+6)%7,count=new Date(calDate.getFullYear(),calDate.getMonth()+1,0).getDate();let cells=Array(offset).fill('<div class="sc-empty"></div>');for(let n=1;n<=count;n++){const d=new Date(calDate.getFullYear(),calDate.getMonth(),n,12),k=day(d),state=available(target,k),book=entries().some(x=>String(x.userId)===String(target.id)&&x.kind==='Shift'&&x.startDate<=k&&x.endDate>=k);const cls=book?'sc-booked':state==='unavailable'?'sc-unavailable':state==='available'?'sc-available':'';const label=book?'Booked':state==='unavailable'?'Unavailable':state==='available'?'Available':'';cells.push(`<button class="sc-day ${cls}" onclick="crewAvailabilitySelectV745('${k}')"><b>${n}</b><small>${label}</small></button>`)}const own=!director()||String(target.id)===String(u.id);host.innerHTML=`<style>#staffCalendar .sc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}#staffCalendar .sc-day{min-height:64px;padding:5px 2px;text-align:left;border:1px solid var(--regency-border);border-radius:9px;background:var(--regency-panel-2);color:var(--regency-text);min-width:0}#staffCalendar .sc-day b,#staffCalendar .sc-day small{display:block}#staffCalendar .sc-day small{font-size:9px;margin-top:5px}#staffCalendar .sc-available{background:rgba(42,125,75,.25);border-color:#438b5d}#staffCalendar .sc-unavailable{background:rgba(160,55,55,.25);border-color:#a94c4c}#staffCalendar .sc-booked{background:rgba(189,140,54,.22);border-color:#bd8c36}#staffCalendar .sc-empty{min-height:1px}</style><div class="card"><div class="section-head"><div><h2 style="margin:0">📅 Crew Calendar</h2><p class="muted">Availability and confirmed crew bookings.</p></div><div class="actions"><button class="secondary" onclick="crewCalMoveV745(-1)">‹</button><b>${calDate.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</b><button class="secondary" onclick="crewCalMoveV745(1)">›</button></div></div>${director()?`<label>Crew member<select onchange="window._scUser=this.value;renderStaffCalendar()">${users.map(x=>`<option value="${escv(x.id)}" ${String(x.id)===String(target.id)?'selected':''}>${escv(x.name)}</option>`).join('')}</select></label>`:''}<p class="small muted">🟢 Available · 🔴 Unavailable · 🟠 Confirmed shift</p><div class="sc-grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="small muted" style="text-align:center">${x}</div>`).join('')}${cells.join('')}</div></div><div class="card"><h3>${escv(target.name)} · ${typeOf(target)}</h3><p class="muted">${own?'Tap a date to mark yourself available or unavailable. Regular Crew are automatically available Monday to Friday.':'Director view. Crew availability and bookings are shown here.'}</p>${entries().filter(x=>String(x.userId)===String(target.id)&&x.startDate.slice(0,7)===day(calDate)).map(x=>`<div class="small" style="padding:7px 0;border-top:1px solid var(--regency-border)">${x.kind==='Shift'?'🟠 Confirmed shift':x.kind==='Available'?'🟢 Available':'🔴 Unavailable'} · ${escv(x.startDate)}${x.note?' · '+escv(x.note):''}</div>`).join('')}</div>`;};
+/* removed: superseded renderStaffCalendar (see V71.53 unified roster) */
 window.crewCalMoveV745=function(n){calDate=new Date(calDate.getFullYear(),calDate.getMonth()+n,1);renderStaffCalendar()};
 window.crewAvailabilitySelectV745=function(k){const u=me();if(!u)return;const target=director()?(data.users||[]).find(x=>String(x.id)===String(window._scUser||u.id))||u:u;if(String(target.id)!==String(u.id)&&!director())return;const state=available(target,k);if(state==='booked')return alert('This date already has a confirmed shift.');if(state==='available'&&typeOf(target)==='Regular Crew')return alert('Regular Crew are automatically available on weekdays. Mark a day unavailable to block it.');const current=entries().find(x=>String(x.userId)===String(target.id)&&x.startDate===k&&x.endDate===k&&['Available','Unavailable','Holiday'].includes(x.kind));if(current){current.kind=current.kind==='Available'?'Unavailable':'Available';}else entries().push({id:'avail_'+Date.now(),userId:target.id,kind:state==='available'?'Unavailable':'Available',startDate:k,endDate:k,note:''});save();renderStaffCalendar();};
 
@@ -4570,7 +4503,7 @@ const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>new Date(s+'T12:00:00');
 const fmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-const allUsers=()=>((data.users||[]).filter(x=>x&&x.id&&String(x.name||'').trim().toLowerCase()!=='regency crew'));
+
 const getState=(person,k)=>{
  const records=(data.staffCalendar||[]).filter(x=>String(x.userId)===String(person.id)&&x.startDate<=k&&x.endDate>=k);
  if(records.some(x=>window.isAcceptedCrewBookingV751(x)))return 'available';
@@ -4588,68 +4521,11 @@ function visibleDates(view,date){
  if(view==='month'){start=new Date(date.getFullYear(),date.getMonth(),1,12);count=new Date(date.getFullYear(),date.getMonth()+1,0).getDate();}
  return Array.from({length:count},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d;});
 }
-function shiftRoster(n){const unit=rosterView==='day'?'Date':rosterView==='week'?'Date':'Month';const amount=rosterView==='week'?7:n; if(unit==='Month')rosterDate=new Date(rosterDate.getFullYear(),rosterDate.getMonth()+n,1,12);else{rosterDate=new Date(rosterDate);rosterDate.setDate(rosterDate.getDate()+amount*n);}window.renderStaffCalendar();}
-window.setStaffCalendarView=function(v){if(['day','week','month'].includes(v)){rosterView=v;window.renderStaffCalendar();}};
-window.staffCalendarToday=function(){rosterDate=new Date();rosterDate.setHours(12,0,0,0);window.renderStaffCalendar();};
-window.staffCalMove=function(n){shiftRoster(n);};
-window.renderStaffCalendar=function(){
- const host=document.getElementById('staffCalendar'),u=typeof currentUser==='function'?currentUser():null;if(!host)return;
- if(!u){host.innerHTML='<div class="card">Please log in to view the Crew Calendar.</div>';return;}
- const isMgr=typeof window.isDirector==='function'&&window.isDirector();
- const filter=window._v746StaffFilter||'All Staff';
- const people=allUsers().filter(p=>filter==='All Staff'||(typeof staffType==='function'?staffType(p):p.staffType)===filter);
- const visible=isMgr?people:people.filter(p=>String(p.id)===String(u.id));
- const dates=visibleDates(rosterView,rosterDate), first=dates[0],last=dates[dates.length-1];
- const title=rosterView==='day'?first.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):rosterView==='week'?`${fmt(first)} – ${fmt(last)} ${last.getFullYear()}`:first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
- const firstNames={};allUsers().forEach(p=>{const n=String(p.name||'Crew').trim().split(/\s+/)[0].toLowerCase();firstNames[n]=(firstNames[n]||0)+1;});
- const displayName=p=>{const a=String(p.name||'Crew').trim().split(/\s+/);return firstNames[(a[0]||'').toLowerCase()]>1&&a[1]?a[0]+' '+a[1][0].toUpperCase():a[0]||'Crew';};
- const columns=rosterView==='month'?dates.length:dates.length;
- const rows=visible.map(person=>{
-  const cells=dates.map(d=>{const k=key(d),state=getState(person,k);const label=state==='available'?'Working':state==='unavailable'?'Unavailable':'';const cls=state==='available'?'available':state==='unavailable'?'unavailable':'empty';const hasNote=(data.staffCalendarNotes||[]).some(n=>String(n.userId)===String(person.id)&&n.date===k&&String(n.text||'').trim());return `<button class="v746-cell ${cls}" data-calendar-date="${k}" title="${displayName(person)} · ${k} · ${label||'Not scheduled'}${hasNote?' · Has note':''}" onclick="crewRosterAvailabilityV748('${person.id}','${k}')"><span>${rosterView==='month'?d.getDate():''}</span>${hasNote?'<i class="v748-note-dot"></i>':''}</button>`;}).join('');
-  return `<div class="v746-person-row" data-crew-profile-id="${person.id}"><div class="v746-person-name"><b>${displayName(person)}</b></div><div class="v746-track ${rosterView}">${cells}</div></div>`;
- }).join('');
- const headings=dates.map(d=>`<span>${rosterView==='month'?d.toLocaleDateString('en-GB',{weekday:'short'}):d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}</span>`).join('');
- host.innerHTML=`<style>
- #staffCalendar .v746-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
- #staffCalendar .v746-views{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 12px}
- #staffCalendar .v746-views button{padding:9px 12px!important;min-width:0;font-size:12px!important;white-space:nowrap}
- #staffCalendar .v746-views label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
- #staffCalendar .v746-views input[type=date]{width:145px;min-width:0;padding:8px!important;font-size:12px!important}
- #staffCalendar .v746-filters{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:2px 0 8px;margin:4px 0 8px}
- #staffCalendar .v746-filters button{flex:0 0 auto;padding:8px 11px!important;font-size:12px!important}
- #staffCalendar .v746-roster-scroll{overflow-x:auto;max-width:100%;padding-bottom:6px}
- @media(max-width:600px){#staffCalendar .v746-toolbar{align-items:flex-start}#staffCalendar .v746-toolbar .actions{width:100%;justify-content:space-between}#staffCalendar .v746-views{gap:5px}#staffCalendar .v746-views label{width:100%}#staffCalendar .v746-views input[type=date]{flex:1;max-width:220px}#staffCalendar .v746-head span{font-size:9px}#staffCalendar .v746-person-name b{font-size:12px}#staffCalendar .v746-cell{height:40px;font-size:8px}}
- #staffCalendar .v746-views button.active{background:#285c3e;border-color:#4d9568;color:#fff}
- #staffCalendar .v746-scroll{overflow-x:auto;max-width:100%;padding-bottom:8px}
- #staffCalendar .v746-grid{min-width:${rosterView==='month'?'900px':rosterView==='week'?'0':'0'}}
- #staffCalendar .v746-head,#staffCalendar .v746-person-row{display:grid;grid-template-columns:82px minmax(0,1fr);gap:6px;align-items:stretch}
- #staffCalendar .v746-head{margin:12px 0 5px}
- #staffCalendar .v746-head .v746-days{display:grid;grid-template-columns:repeat(${columns},minmax(${rosterView==='month'?'24px':'0'},1fr));gap:3px}
- #staffCalendar .v746-head span{text-align:center;font-size:10px;color:var(--regency-muted);font-weight:800;white-space:nowrap}
- #staffCalendar .v746-person-row{padding:5px 0;border-bottom:1px solid var(--regency-border)}
- #staffCalendar .v746-person-name{position:sticky;left:0;z-index:2;background:var(--regency-panel);display:flex;align-items:center;padding-right:4px;min-width:0}
- #staffCalendar .v746-person-name b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #staffCalendar .v746-track{display:grid;grid-template-columns:repeat(${columns},minmax(${rosterView==='month'?'24px':'0'},1fr));gap:3px}
- #staffCalendar .v746-cell{min-width:0;height:43px;padding:2px 1px;border-radius:6px;border:1px solid #343434;background:#171717;color:var(--regency-text);font-size:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
- #staffCalendar .v746-track.day .v746-cell{height:55px}
- #staffCalendar .v746-track.month .v746-cell{height:36px;font-weight:800}
- #staffCalendar .v746-cell small{font-size:8px;font-weight:500}
- #staffCalendar .v746-cell.available{background:rgba(42,125,75,.32);border-color:#438b5d}
- #staffCalendar .v746-cell.unavailable{background:rgba(160,55,55,.32);border-color:#a94c4c}
- #staffCalendar .v746-cell.booked{background:rgba(42,125,75,.32);border-color:#438b5d}
- #staffCalendar .v746-cell.db-shift{background:rgba(42,125,75,.32)!important;border:2px solid #145c3b!important;color:#fff!important;position:relative;box-shadow:inset 0 0 0 1px rgba(20,92,59,.35)}
- #staffCalendar .v746-cell.db-shift .db-shift-mark{display:block;font-size:11px;line-height:1;font-weight:900;color:#e8f4eb;margin-top:2px}
- #staffCalendar .v746-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px}
- #staffCalendar .v746-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
- #staffCalendar input[type=date]{max-width:170px}
- </style>
- <div class="card"><div class="v746-toolbar"><div><h2 style="margin:0">📅 Crew Calendar</h2><p class="muted">Crew roster and availability.</p></div><div class="actions"><button class="secondary" onclick="staffCalMove(-1)">‹</button><b>${title}</b><button class="secondary" onclick="staffCalMove(1)">›</button></div></div>
- <div class="v746-views">${['day','week','month'].map(v=>`<button class="${rosterView===v?'active':'secondary'}" onclick="setStaffCalendarView('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}<button class="secondary" onclick="staffCalendarToday()">Today</button><label class="small">Go to date <input lang="en-GB" type="date" value="${key(rosterDate)}" onchange="window.setStaffCalendarDateV746(this.value)"></label></div>
- ${isMgr?`<div class="v746-filters">${['All Staff','Regular Crew','Part Time Crew'].map(v=>`<button class="${filter===v?'active':'secondary'}" onclick="window.setStaffCalendarFilterV746('${v}')">${v}</button>`).join('')}</div>`:''}
- <div class="v746-scroll v746-roster-scroll"><div class="v746-grid"><div class="v746-head"><span>Crew member</span><div class="v746-days">${headings}</div></div>${rows||'<p class="muted">No crew match this filter.</p>'}</div></div>
- <div class="v746-legend"><span><i style="background:#438b5d"></i>Working</span><span><i style="background:#a94c4c"></i>Unavailable</span><span><i style="background:#171717;border:1px solid #444"></i>Not scheduled</span></div>
- <p class="small muted">Select a date in your own row to change availability. Regular Crew are automatically available Monday to Friday.</p></div>`;
-};
+
+/* removed: superseded setStaffCalendarView (see V71.53 unified roster) */
+/* removed: superseded staffCalendarToday (see V71.53 unified roster) */
+/* removed: superseded staffCalMove (see V71.53 unified roster) */
+/* removed: superseded renderStaffCalendar (see V71.53 unified roster) */
 window.setStaffCalendarDateV746=function(v){if(!v)return;rosterDate=parse(v);window.renderStaffCalendar();};
 window.setStaffCalendarFilterV746=function(v){window._v746StaffFilter=v;window.renderStaffCalendar();};
 function renderPersonalCalendar(){
@@ -4794,38 +4670,9 @@ window.isAcceptedCrewBookingV750=function(row){
  const request=(data.staffRequests||[]).find(r=>String(r.id)===String(row.requestId));
  return !!request&&Array.isArray(request.applications)&&request.applications.some(a=>String(a.userId)===String(row.userId)&&a.status==='Accepted');
 };
-function stateForDayV750(person,date){
- const rows=arr('staffCalendar').filter(x=>String(x.userId)===String(person.id)&&x.startDate<=date&&x.endDate>=date);
- if(rows.some(x=>window.isAcceptedCrewBookingV751(x)))return 'booked';
- if(rows.some(x=>['Unavailable','Holiday','Day Off'].includes(x.kind)))return 'unavailable';
- const regular=window.crewEmploymentTypeV751(person)==='Regular Crew';
- const weekday=!([0,6].includes(new Date(date+'T12:00:00').getDay()));
- if(regular&&weekday)return 'working';
- if(rows.some(x=>x.kind==='Available'&&(x.source==='manual'||x.source==='crew-manual')))return 'working';
- return 'none';
-}
-window.crewRosterAvailabilityV748=function(userId,date){
- const u=me(),person=(data.users||[]).find(x=>String(x.id)===String(userId));if(!u||!person)return;
- if(String(u.id)!==String(userId)&&!director())return alert('You can only edit your own calendar.');
- const state=stateForDayV750(person,date);if(state==='booked'){window.openCrewBookingDetailsV748(userId,date);return;}
- const note=arr('staffCalendarNotes').find(x=>String(x.userId)===String(userId)&&x.date===date)?.text||'';
- openModal(`<h2>${escv(person.name)} · ${new Date(date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2><p class="muted">Choose how this day should appear in the crew calendar.</p><div class="actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button style="background:#287a55" onclick="setCrewDayStateV750('${escv(userId)}','${date}','working')">✓ Working</button><button style="background:#a94d55" onclick="setCrewDayStateV750('${escv(userId)}','${date}','unavailable')">Unavailable</button></div><button class="secondary" style="width:100%;margin-top:8px" onclick="setCrewDayStateV750('${escv(userId)}','${date}','none')">Clear / Not scheduled</button><div class="card" style="margin-top:12px"><b>Personal day note</b><p class="muted small">Only this crew member and Directors can read it.</p><p>${note?escv(note):'<span class="muted">No note saved.</span>'}</p><button class="secondary" onclick="closeModal();openStaffDayNote('${escv(userId)}','${date}')">${note?'Read / Edit note':'Add note'}</button></div><div class="actions"><button class="secondary" onclick="closeModal()">Close</button></div>`);
-};
-window.setCrewDayStateV750=function(userId,date,state){
- const u=me(),person=(data.users||[]).find(x=>String(x.id)===String(userId));if(!u||!person||(String(u.id)!==String(userId)&&!director()))return alert('You can only edit your own calendar.');
- const rows=arr('staffCalendar');if(rows.some(x=>String(x.userId)===String(userId)&&x.startDate<=date&&x.endDate>=date&&window.isAcceptedCrewBookingV751(x)))return alert('This day has a confirmed shift. Open the booking to view its details.');
- const kept=[];
- rows.forEach(x=>{
-  if(String(x.userId)!==String(userId)||!['Available','Unavailable','Holiday','Day Off'].includes(x.kind)||x.startDate>date||x.endDate<date){kept.push(x);return;}
-  const shiftDate=(n)=>{const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
-  if(x.startDate<date)kept.push({...x,endDate:shiftDate(-1)});
-  if(x.endDate>date)kept.push({...x,startDate:shiftDate(1)});
- });
- data.staffCalendar=kept;
- if(state==='working')arr('staffCalendar').push({id:'avail750_'+Date.now(),userId,kind:'Available',startDate:date,endDate:date,source:'manual'});
- if(state==='unavailable')arr('staffCalendar').push({id:'unavail750_'+Date.now(),userId,kind:'Unavailable',startDate:date,endDate:date,source:'manual'});
- save();closeModal();refresh();
-};
+
+/* removed: superseded crewRosterAvailabilityV748 (see V71.53 unified roster) */
+/* removed: superseded setCrewDayStateV750 (see V71.53 unified roster) */
 // Director request editor and management list.
 window.editCrewRequestV748=function(id){if(!director())return alert('Director access required.');const r=reqs().find(x=>String(x.id)===String(id));if(!r)return alert('Request not found.');const jobs=allJobs();const mode=r.requestType==='open'?'open':'quota';openModal(`<h2>✏️ Edit Crew Request</h2><p class="muted">Accepted crew are retained. Changing dates updates their linked calendar bookings.</p><label>Request for<select id="ecr_source"><option value="date" ${r.jobId?'':'selected'}>Specific date</option><option value="job" ${r.jobId?'selected':''}>Existing job</option></select></label><label>Existing job<select id="ecr_job"><option value="">No linked job</option>${jobs.map(j=>`<option value="${escv(j.id)}" ${String(j.id)===String(r.jobId||'')?'selected':''}>${escv(j.name||j.title||'Job')}</option>`).join('')}</select></label><label>Shift title<input id="ecr_title" value="${escv(r.title||'')}"></label><div class="create-grid"><label>Start date<input lang="en-GB" id="ecr_start" type="date" value="${escv(r.startDate)}"></label><label>End date<input lang="en-GB" id="ecr_end" type="date" value="${escv(r.endDate)}"></label></div><div class="create-grid"><label>Start time<input id="ecr_time" type="time" value="${escv(r.startTime||'08:00')}"></label><label>Finish time<input id="ecr_finish" type="time" value="${escv(r.finishTime||'17:00')}"></label></div><label>Crew requirement<select id="ecr_mode"><option value="quota" ${mode==='quota'?'selected':''}>Set a number</option><option value="open" ${mode==='open'?'selected':''}>As many crew as possible</option></select></label><label>Crew required<input id="ecr_quota" type="number" min="1" max="250" value="${Math.max(1,Number(r.quota)||1)}"></label><label>Notes<textarea id="ecr_notes" rows="3">${escv(r.notes||'')}</textarea></label><p class="small muted">Currently accepted: ${accepted(r).length}${r.requestType==='open'?' crew':` / ${Number(r.quota)||0}`}</p><div class="actions"><button class="secondary" onclick="closeModal()">Cancel</button><button onclick="saveCrewRequestEditV748('${escv(r.id)}')">Save changes</button></div>`);};
 window.saveCrewRequestEditV748=function(id){if(!director())return alert('Director access required.');const r=reqs().find(x=>String(x.id)===String(id));if(!r)return;const start=document.getElementById('ecr_start')?.value,end=document.getElementById('ecr_end')?.value;if(!start||!end||end<start)return alert('Choose a valid date range.');const mode=document.getElementById('ecr_mode').value,quota=mode==='open'?null:Math.max(1,Math.min(250,Number(document.getElementById('ecr_quota').value)||1));const jobId=document.getElementById('ecr_source').value==='job'?document.getElementById('ecr_job').value:'';r.jobId=jobId;r.title=document.getElementById('ecr_title').value.trim()||(jobId?(jobFor(jobId)?.name||jobFor(jobId)?.title):'Crew shift');r.startDate=start;r.endDate=end;r.startTime=document.getElementById('ecr_time').value;r.finishTime=document.getElementById('ecr_finish').value;r.requestType=mode;r.quota=quota;r.required={'General Crew':quota||0};r.notes=document.getElementById('ecr_notes').value.trim();r.updatedAt=new Date().toISOString();
@@ -4920,7 +4767,7 @@ window.openBackstageTutorials=function(){
  openModal(`<div class="section-head"><div><h2 style="margin:0">🎬 App Tutorials</h2><div class="muted">Quick guides for using Regency Events Backstage.</div></div></div><div id="backstageTutorialList">${rows.length?rows.map((r,i)=>`<div class="card" style="margin:10px 0"><h3>${escapeText(r.title)}</h3><p class="muted">${escapeText(r.description||'')}</p><button onclick="window.open(${JSON.stringify(r.url)},'_blank','noopener,noreferrer')">▶ Watch tutorial</button></div>`).join(''):'<div class="card"><h3>More tutorials coming soon</h3><p class="muted">Training videos will appear here as they are added.</p></div>'}</div>${typeof isDirector==='function'&&isDirector()?'<hr><h3>Manage tutorials</h3><p class="muted">Add a title and HTTPS video link. You can add your videos later.</p><label for="backstageTutorialTitle">Tutorial title</label><input id="backstageTutorialTitle" placeholder="e.g. Cloud login"><label for="backstageTutorialDesc">Description</label><input id="backstageTutorialDesc" placeholder="What this video teaches"><label for="backstageTutorialUrl">Video link (HTTPS)</label><input id="backstageTutorialUrl" placeholder="https://…"><button onclick="saveBackstageTutorial()">＋ Add tutorial</button>':''}`);
 };
 window.saveBackstageTutorial=function(){if(typeof isDirector==='function'&&!isDirector()){alert('Director access required.');return;}const title=document.getElementById('backstageTutorialTitle')?.value.trim(),description=document.getElementById('backstageTutorialDesc')?.value.trim()||'',url=document.getElementById('backstageTutorialUrl')?.value.trim();if(!title||!isSafeUrl(url)){alert('Enter a tutorial title and a valid HTTPS video link.');return;}const rows=readTutorials();rows.push({title,description,url});localStorage.setItem(TKEY,JSON.stringify(rows));window.openBackstageTutorials();};
-function addTutorialDashboardCard(){return;}
+
 function hook(){if(typeof window.renderDash==='function'&&!window.renderDash.__backstage60){const old=window.renderDash;const f=function(){old.apply(this,arguments);};f.__backstage60=true;window.renderDash=f;}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(hook,200));else setTimeout(hook,200);window.addEventListener('load',()=>setTimeout(hook,500));
 })();
