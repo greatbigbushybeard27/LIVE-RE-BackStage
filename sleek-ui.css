@@ -1,0 +1,86 @@
+/* Backstage sleek buttons v1
+ * Loaded last so it wins over the older layered button styles.
+ * Goals: slimmer, flatter buttons; text never squeezed; header buttons sit
+ * under the title on phones instead of in a narrow column beside it.
+ * Bottom nav, header icons, calendar tabs and status pickers keep their own
+ * more specific styles.
+ */
+
+/* ---------- Base button ---------- */
+button {
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .01em;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transition: background-color .15s ease, border-color .15s ease, transform .08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: scale(.98); }
+
+/* Primary: calmer solid green, soft border instead of a bright neon outline */
+button {
+  background: #23744c !important;
+  border: 1px solid rgba(140, 230, 180, .22) !important;
+  color: #fff !important;
+}
+button:hover { background: #1d6441 !important; }
+
+/* Secondary: outline style so it reads as the lesser action */
+button.secondary,
+.maps-btn {
+  background: rgba(255, 255, 255, .04) !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  color: var(--regency-text, #e8efe9) !important;
+}
+button.secondary:hover,
+.maps-btn:hover { background: rgba(255, 255, 255, .08) !important; }
+
+button.danger {
+  background: rgba(197, 59, 59, .14) !important;
+  border: 1px solid rgba(232, 96, 96, .45) !important;
+  color: #ff9c9c !important;
+}
+
+button:disabled { opacity: .5; }
+
+/* ---------- Page / card headers ---------- */
+/* Let the title take the row and drop buttons underneath when space is tight */
+.section-head {
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  row-gap: 12px !important;
+}
+.section-head > div:first-child { flex: 1 1 220px; min-width: 0; }
+.section-head > .actions,
+.section-head > .notification-toolbar {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin-top: 0 !important;
+  flex: 0 1 auto !important;
+}
+.section-head > button,
+.section-head > .actions > button,
+.section-head > .notification-toolbar > button {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  min-height: 38px !important;
+  padding: 9px 14px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+/* ---------- Card action rows (event / portaloo / hire cards) ---------- */
+.event-redesign-card .event-card-actions > button,
+.portaloo-redesign-card .portaloo-card-actions > button,
+.hire-event-card .event-card-actions > button {
+  min-height: 42px;
+  padding: 9px 12px;
+}
