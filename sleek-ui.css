@@ -84,3 +84,36 @@ button:disabled { opacity: .5; }
   min-height: 42px;
   padding: 9px 12px;
 }
+
+/* ---------- Header controls ---------- */
+/* Menu button scrolls away with the header instead of floating over page text */
+#backstageMenuButton {
+  position: absolute !important;
+}
+
+/* Brighter icons so the menu, QR and bell stand out on the banner.
+   Colour and shadow are on the icon itself, because the buttons are
+   kept transparent elsewhere. */
+body:not(.light-theme) #backstageMenuButton,
+body:not(.light-theme) #headerSearchButton,
+body:not(.light-theme) #headerNotificationsButton {
+  color: #5ef5a8 !important;
+}
+body:not(.light-theme) #backstageMenuButton svg,
+body:not(.light-theme) #backstageMenuButton svg *,
+body:not(.light-theme) #headerSearchButton svg,
+body:not(.light-theme) #headerSearchButton svg *,
+body:not(.light-theme) #headerNotificationsButton svg,
+body:not(.light-theme) #headerNotificationsButton svg * {
+  stroke: #5ef5a8 !important;
+  fill: none !important;
+}
+#backstageMenuButton svg,
+#headerSearchButton svg,
+#headerNotificationsButton svg {
+  stroke-width: 2.4 !important;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .95)) drop-shadow(0 1px 4px rgba(0, 0, 0, .85));
+}
+#backstageMenuButton svg { width: 28px !important; height: 28px !important; }
+#headerSearchButton svg,
+#headerNotificationsButton svg { width: 27px !important; height: 27px !important; }

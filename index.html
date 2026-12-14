@@ -6055,6 +6055,15 @@ const qs=new URLSearchParams(location.search),publicToken=qs.get('hire-sign');
 if(publicToken){window.addEventListener('load',()=>window.openHireAgreementCustomerForm(null,publicToken));}
 })();
 </script>
-<link rel="stylesheet" href="sleek-ui.css?v=1" id="backstage-sleek-ui">
+<!-- Feature modules: loaded directly so they work on first open and on any host
+     (previously only added by the Netlify edge function / service worker). -->
+<script src="equipment-profiles.js?v=1"></script>
+<script src="timesheet-period-fix-v4.js?v=4"></script>
+<script src="equipment-qr-labels.js?v=1"></script>
+<script src="dry-hire.js?v=4"></script>
+<script src="customer-documents.js?v=1"></script>
+<script src="customer-supplier-directory.js?v=1"></script>
+<script src="enhanced-pay-rates.js?v=71.80"></script>
+<link rel="stylesheet" href="sleek-ui.css?v=2" id="backstage-sleek-ui">
 </body>
 </html>
