@@ -3996,7 +3996,7 @@ function casualEscape(v){return typeof esc==='function'?esc(String(v??'')):Strin
 function casualLink(){return new URL('casual-induction.html',window.location.href).href;}
 async function casualDirectorReady(){if(typeof isDirector!=='function'||!isDirector()){alert('Director access required.');return false}if(!cloudSession){alert('Please connect to Regency Cloud first.');return false}const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError||!userData?.user){alert('Please sign in to your Regency Cloud account first.');return false}const {data,error}=await supabaseClient.from(CASUAL_DIRECTORS).select('user_id').eq('user_id',userData.user.id).maybeSingle();if(error||!data){alert('Your Supabase account is not yet registered as a Casual Crew director. Follow the Director setup instructions in the V59 ZIP, then sign out and back in.');return false}return true}
 window.copyCasualInductionLink=async function(){const link=casualLink();try{await navigator.clipboard.writeText(link);alert('Casual Crew induction link copied. Send it to casual staff by WhatsApp, text or email.')}catch(e){openModal(`<h2>Casual Crew induction link</h2><p>Copy this link and send it to casual staff.</p><input readonly value="${casualEscape(link)}" onclick="this.select()"><button onclick="this.select();document.execCommand('copy')">Select link to copy</button>`);}};
-window.openCrewManagementHub=function(){if(typeof requireDirector==='function'&&!requireDirector('manage crew'))return;openModal(`<h2>👷 Crew Management</h2><p class="muted">Choose which crew area you want to manage.</p><div class="card"><h3>Regular Crew</h3><p class="muted">Crew profiles, documents, expiry dates and Health & Safety records.</p><button onclick="openRegularCrewRecords()">Open Regular Crew</button></div><div class="card"><h3>Casual Crew</h3><p class="muted">Induction submissions, acknowledgements and shareable induction link.</p><button onclick="openCasualCrewManagement()">Open Casual Crew</button></div><div class="card"><h3>Crew Login Settings</h3><p class="muted">Manage crew PINs and whether login is required on this device.</p><button onclick="crewLoginSettings()">Open Crew Login Settings</button></div>`)}; window.openCasualCrewManagement=async function(){if(!await casualDirectorReady())return;const link=casualLink();openModal(`<div class="section-head"><div><h2 style="margin:0">👷 Casual Crew</h2><div class="muted">Public induction submissions and versioned acknowledgements.</div></div></div><div class="card"><h3>Share induction link</h3><p class="muted">Casual staff can complete this without a tracker login. Returning staff only see material versions they have not acknowledged yet.</p><input id="casualLinkField" readonly value="${casualEscape(link)}" onclick="this.select()"><div class="actions"><button onclick="copyCasualInductionLink()">Copy induction link</button><button class="secondary" onclick="window.open(casualLink(),'_blank','noopener')">Preview form</button></div></div><div class="card"><h3>Required induction material</h3><p class="muted">This list is sourced from the existing Health &amp; Safety section. Manage documents and videos there, then sync the current items here for the public induction form. Updating an item creates a new acknowledgement version.</p><button onclick="syncHealthSafetyToCasual()">↻ Sync from Health &amp; Safety</button><div id="casualSyncStatus" class="muted small">Material sync has not been run in this session.</div><div id="casualMaterialsList">Loading materials…</div></div><div class="card"><h3>Completed inductions</h3><p class="muted">Each submission is retained. The acknowledgement snapshot records the material versions in force when submitted.</p><div id="casualSubmissionsList">Loading records…</div></div>`);await loadCasualAdminData()};
+/* removed: superseded openCrewManagementHub */; window.openCasualCrewManagement=async function(){if(!await casualDirectorReady())return;const link=casualLink();openModal(`<div class="section-head"><div><h2 style="margin:0">👷 Casual Crew</h2><div class="muted">Public induction submissions and versioned acknowledgements.</div></div></div><div class="card"><h3>Share induction link</h3><p class="muted">Casual staff can complete this without a tracker login. Returning staff only see material versions they have not acknowledged yet.</p><input id="casualLinkField" readonly value="${casualEscape(link)}" onclick="this.select()"><div class="actions"><button onclick="copyCasualInductionLink()">Copy induction link</button><button class="secondary" onclick="window.open(casualLink(),'_blank','noopener')">Preview form</button></div></div><div class="card"><h3>Required induction material</h3><p class="muted">This list is sourced from the existing Health &amp; Safety section. Manage documents and videos there, then sync the current items here for the public induction form. Updating an item creates a new acknowledgement version.</p><button onclick="syncHealthSafetyToCasual()">↻ Sync from Health &amp; Safety</button><div id="casualSyncStatus" class="muted small">Material sync has not been run in this session.</div><div id="casualMaterialsList">Loading materials…</div></div><div class="card"><h3>Completed inductions</h3><p class="muted">Each submission is retained. The acknowledgement snapshot records the material versions in force when submitted.</p><div id="casualSubmissionsList">Loading records…</div></div>`);await loadCasualAdminData()};
 window.syncHealthSafetyToCasual=async function(){
  if(!await casualDirectorReady())return;
  const out=document.getElementById('casualSyncStatus');if(out)out.textContent='Reading Health & Safety and syncing current items…';
@@ -4056,7 +4056,7 @@ const oldRenderCreate=window.renderCreate;if(typeof oldRenderCreate==='function'
 </style>
 <script>
 (function(){'use strict';const TABLE='regency_crew_documents',BUCKET='regency-crew-docs';function ce(v){return typeof esc==='function'?esc(String(v??'')):String(v??'')}async function ready(){if(!await (async()=>{if(!isDirector()||!cloudSession)return false;const {data:u}=await supabaseClient.auth.getUser();if(!u?.user)return false;const {data:d,error}=await supabaseClient.from('regency_casual_hs_directors').select('user_id').eq('user_id',u.user.id).maybeSingle();return !!d&&!error})()){alert('Director cloud access is required. Confirm your account is registered in the included Supabase setup.');return false}return true}
-window.openRegularCrewRecords=async function(){if(!await ready())return;const users=(data.users||[]).filter(u=>u&&u.id&&String(u.name||'').trim().toLowerCase()!=='regency crew').slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));openModal(`<h2>Regular Crew Records</h2><p class="muted">Director-only document register. Uploads are stored privately. Previous versions are retained; expiry warnings use a 30-day window.</p><label>Crew member</label><select id="regCrewSelect">${users.map(u=>`<option value="${ce(u.id)}">${ce(u.name)} · ${ce(roleLabel(u.role))}</option>`).join('')}</select><label>Document type</label><select id="regDocType"><option>Driving licence</option><option>Qualification / certificate</option><option>First aid</option><option>Risk assessment / H&S</option><option>Insurance</option><option>General document</option></select><label>Document name</label><input id="regDocName" maxlength="180" placeholder="e.g. IPAF certificate"><label>Expiry date (optional)</label><input lang="en-GB" id="regDocExpiry" type="date"><label>File (PDF, JPG, PNG, WEBP, DOC or DOCX, max 20 MB)</label><input id="regDocFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"><button onclick="uploadRegularCrewDocument()">Upload document</button><div id="regCrewList" style="margin-top:16px">Loading records…</div>`);await renderRegularCrewDocuments()};
+/* removed: superseded openRegularCrewRecords */;
 async function renderRegularCrewDocuments(){
  const out=document.getElementById('regCrewList');if(!out)return;
  const {data:docs,error}=await supabaseClient.from(TABLE).select('*').order('uploaded_at',{ascending:false}).limit(1000);
@@ -4344,18 +4344,7 @@ function staffRows(){return arr('staffCalendar')}
 
 let calMonth=new Date();calMonth.setDate(1);
 function jobLabel(id){const all=[...(data.events||[]),...(data.jobs||[]),...(data.portalooJobs||[])];const j=all.find(x=>String(x.id)===String(id));return j?.name||j?.title||'Staffing request'}
-window.staffRequestForm=function(){
- const jobs=[...(data.events||[]),...(data.jobs||[]),...(data.portalooJobs||[])];
- openModal(`<h2>＋ Request additional staff</h2><p class="muted">Create a staffing request linked to a job.</p>
- <label>Job<select id="sr_job"><option value="">Standalone / other</option>${jobs.map(j=>`<option value="${escx(j.id)}">${escx(j.name||j.title||'Job')}</option>`).join('')}</select></label>
- <label>Request title<input id="sr_title" placeholder="e.g. Festival build crew"></label>
- <div class="create-grid"><label>Start date<input lang="en-GB" id="sr_start" type="date" value="${today()}"></label><label>End date<input lang="en-GB" id="sr_end" type="date" value="${today()}"></label></div>
- <div class="create-grid"><label>Start time<input id="sr_time" type="time" value="08:00"></label><label>Finish time<input id="sr_finish" type="time" value="17:00"></label></div>
- <b>Additional people required</b>${roles.map((r,i)=>`<label>${r}<input type="number" min="0" max="100" id="sr_role_${i}" value="0"></label>`).join('')}
- <b>Qualifications required</b><div class="create-grid">${quals.map((q,i)=>`<label><input type="checkbox" id="sr_qual_${i}"> ${q}</label>`).join('')}</div>
- <label>Notes<textarea id="sr_notes" rows="2" placeholder="Work details, location, clothing, etc."></textarea></label>
- <div class="actions"><button class="secondary" onclick="closeModal()">Cancel</button><button onclick="saveStaffRequest()">Publish request</button></div>`);
-}
+/* removed: superseded staffRequestForm */;
 window.saveStaffRequest=function(){
  const start=document.getElementById('sr_start').value,end=document.getElementById('sr_end').value;if(!start||!end||end<start)return alert('Please enter a valid date range.');
  const required={};roles.forEach((r,i)=>required[r]=Math.max(0,Number(document.getElementById('sr_role_'+i).value)||0));
@@ -4463,7 +4452,7 @@ function refresh(){try{renderStaffCalendar()}catch(e){console.warn('Calendar ref
 const oldEmployment=window.setCrewEmploymentType;
 window.setCrewEmploymentType=function(userId,value){if(!director())return alert('Director access required.');if(!['Regular Crew','Part Time Crew'].includes(value))return;const u=(data.users||[]).find(x=>String(x.id)===String(userId));if(!u)return;u.staffType=value;u.employmentType=value;u.employmentCategory=value;u.crewType=value;/* Keep personal working and unavailable entries when employment type changes. */save();refresh();};
 
-window.staffRequestForm=function(){if(!director())return alert('Director access required.');const jobs=[...(data.events||[]),...(data.jobs||[]),...(data.portalooJobs||[])];openModal(`<h2>＋ Request Crew</h2><p class="muted">Publish a shift for crew to accept directly.</p><label>Request for<select id="ncr_source" onchange="newCrewRequestSourceChanged()"><option value="date">Specific date</option><option value="job">Existing job</option></select></label><div id="ncr_job_wrap" style="display:none"><label>Choose job<select id="ncr_job">${jobs.map(j=>`<option value="${escv(j.id)}">${escv(j.name||j.title||'Job')}</option>`).join('')}</select></label></div><label>Shift title<input id="ncr_title" placeholder="e.g. Festival build crew"></label><div class="create-grid"><label>Start date<input lang="en-GB" id="ncr_start" type="date" value="${day(new Date())}"></label><label>End date<input lang="en-GB" id="ncr_end" type="date" value="${day(new Date())}"></label></div><div class="create-grid"><label>Start time<input id="ncr_time" type="time" value="08:00"></label><label>Finish time<input id="ncr_finish" type="time" value="17:00"></label></div><label>Number of crew required<select id="ncr_mode" onchange="document.getElementById('ncr_quota_wrap').style.display=this.value==='quota'?'block':'none'"><option value="quota">Set a number</option><option value="open">As many crew as possible</option></select></label><div id="ncr_quota_wrap"><label>Crew required<input id="ncr_quota" type="number" min="1" max="250" value="4"></label></div><label>Notes<textarea id="ncr_notes" rows="3" placeholder="Location, duties, clothing, meeting point..."></textarea></label><div class="actions"><button class="secondary" onclick="closeModal()">Cancel</button><button onclick="saveCrewRequestV745()">Publish Request</button></div>`)};
+/* removed: superseded staffRequestForm */;
 window.newCrewRequestSourceChanged=function(){const v=document.getElementById('ncr_source')?.value;const w=document.getElementById('ncr_job_wrap');if(w)w.style.display=v==='job'?'block':'none';};
 window.saveCrewRequestV745=function(){if(!director())return alert('Director access required.');const start=document.getElementById('ncr_start')?.value,end=document.getElementById('ncr_end')?.value;if(!start||!end||end<start)return alert('Choose a valid date range.');const source=document.getElementById('ncr_source').value,jobId=source==='job'?document.getElementById('ncr_job').value:'',title=document.getElementById('ncr_title').value.trim()||(jobId?jobName(jobId):'Crew shift');const mode=document.getElementById('ncr_mode').value,need=mode==='open'?null:Math.max(1,Math.min(250,Number(document.getElementById('ncr_quota').value)||1));const rec={id:'crewreq_'+Date.now(),jobId,title,startDate:start,endDate:end,startTime:document.getElementById('ncr_time').value,finishTime:document.getElementById('ncr_finish').value,requestType:mode,quota:need,required:{'General Crew':need||0},qualifications:[],notes:document.getElementById('ncr_notes').value.trim(),status:'Open',applications:[],createdBy:me()?.id,createdAt:new Date().toISOString(),workflow:'direct-accept'};requests().push(rec);save();closeModal();refresh();alert('Crew request published. It is now visible in crew profiles.');};
 window.acceptCrewRequestV745=function(id){const u=me();if(!u)return;const r=requests().find(x=>String(x.id)===String(id));if(!r||r.status!=='Open')return alert('This request is no longer open.');if((r.applications||[]).some(a=>String(a.userId)===String(u.id)&&a.status==='Accepted'))return alert('You have already accepted this shift.');if(r.requestType!=='open'&&accepted(r).length>=Number(r.quota))return alert('This request is already full.');if(!crewCanAccept(u,r))return alert('You are not marked available for every day of this shift, or you already have a booking. Check your calendar first.');const application={id:'acc_'+Date.now(),userId:u.id,name:u.name,role:'General Crew',status:'Accepted',appliedAt:new Date().toISOString()};r.applications=Array.isArray(r.applications)?r.applications:[];r.applications.push(application);eachDate(r.startDate,r.endDate,k=>{entries().push({id:'shift_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),userId:u.id,kind:'Shift',confirmed:true,status:'Accepted',startDate:k,endDate:k,note:r.title,requestId:r.id});});if(r.requestType!=='open'&&accepted(r).length>=Number(r.quota))r.status='Full';save();renderCrewAvailableShifts();renderStaffCalendar();alert('Shift accepted. It is now confirmed in your Crew Calendar.');};
@@ -4482,10 +4471,10 @@ const oldProfile=window.openCrewProfile;
 if(typeof oldProfile==='function'&&!oldProfile.__v745){window.openCrewProfile=function(){oldProfile.apply(this,arguments);const modal=document.getElementById('modalContent')||document.getElementById('modalBody')||document.querySelector('#modal .modal-content')||document.querySelector('.modal-content');if(!modal)return;let root=modal.querySelector('#crewAvailableShifts');if(!root){root=document.createElement('div');root.id='crewAvailableShifts';const anchor=modal.querySelector('.profile-section');if(anchor?.parentNode)anchor.parentNode.insertBefore(root,anchor.nextSibling);else modal.appendChild(root);}renderCrewAvailableShifts();};window.openCrewProfile.__v745=true;}
 // Add Request Crew entry to Crew Management landing page.
 const oldCrewPage=window.renderCrewManagementPage;
-if(typeof oldCrewPage==='function'&&!oldCrewPage.__v745){window.renderCrewManagementPage=function(){oldCrewPage.apply(this,arguments);const el=document.getElementById('crewManagement');if(!el||!director()||el.querySelector('#requestCrewCardV745'))return;const grid=el.querySelector('.create-grid');if(grid){const card=document.createElement('div');card.className='create-card';card.id='requestCrewCardV745';card.innerHTML='<div class="create-icon">📣</div><h3>Request Crew</h3><p>Publish a dated shift or request crew for an existing job.</p><button onclick="staffRequestForm()">＋ Request Crew</button>';grid.appendChild(card);}};window.renderCrewManagementPage.__v745=true;}
+if(typeof oldCrewPage==='function'&&!oldCrewPage.__v745){/* removed: superseded renderCrewManagementPage */;window.renderCrewManagementPage.__v745=true;}
 // Existing manager modal also gets a direct shortcut without disturbing its current tools.
 const oldHub=window.openCrewManagementHub;
-if(typeof oldHub==='function'&&!oldHub.__v745){window.openCrewManagementHub=function(){oldHub.apply(this,arguments);const modal=document.getElementById('modalBody')||document.querySelector('.modal-content')||document.getElementById('modalContent');if(modal&&!modal.querySelector('#requestCrewHubV745')){const b=document.createElement('div');b.className='card';b.id='requestCrewHubV745';b.innerHTML='<h3>📣 Request Crew</h3><p class="muted">Publish crew shifts and track accepted places.</p><button onclick="closeModal();staffRequestForm()">＋ Request Crew</button>';modal.appendChild(b);}};window.openCrewManagementHub.__v745=true;}
+if(typeof oldHub==='function'&&!oldHub.__v745){/* removed: superseded openCrewManagementHub */;window.openCrewManagementHub.__v745=true;}
 // Crew requests are managed from Crew Management, not the Crew Calendar.
 const priorCalendar=window.renderStaffCalendar;
 if(typeof priorCalendar==='function')window.renderStaffCalendar.__v745=true;
@@ -4683,7 +4672,7 @@ window.closeCrewRequestEditV748=function(id){if(!director())return;const r=reqs(
 window.reopenCrewRequestEditV748=function(id){if(!director())return;const r=reqs().find(x=>String(x.id)===String(id));if(!r)return;r.status=r.requestType==='quota'&&accepted(r).length>=Number(r.quota)?'Full':'Open';delete r.closedAt;save();refresh();};
 window.openCrewRequestManagerV748=function(){if(!director())return alert('Director access required.');const list=reqs().filter(r=>r.workflow==='direct-accept'||r.requestType).slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));openModal(`<h2>📣 Manage Crew Requests</h2><p class="muted">Edit published requests, review accepted crew and close or reopen requests.</p>${list.length?list.map(r=>{const n=accepted(r).length,status=r.status==='Closed'?'Closed':r.requestType==='quota'&&n>=Number(r.quota)?'Full':'Open';return `<div class="card" style="margin:9px 0"><div class="section-head"><b>${escv(r.title||'Crew shift')}</b><span class="badge">${status}</span></div><p class="small muted">${escv(r.startDate)}${r.endDate!==r.startDate?' to '+escv(r.endDate):''} · ${escv(r.startTime||'')}–${escv(r.finishTime||'')}</p><p class="small">${r.requestType==='open'?n+' accepted · no fixed quota':n+' / '+Number(r.quota||0)+' accepted'}${r.notes?'<br>'+escv(r.notes):''}</p>${n?`<details><summary>Accepted crew (${n})</summary>${accepted(r).map(a=>`<div class="small">${escv(a.name||'Crew member')}</div>`).join('')}</details>`:''}<div class="actions"><button onclick="editCrewRequestV748('${escv(r.id)}')">Edit request</button>${r.status==='Closed'?`<button class="secondary" onclick="reopenCrewRequestEditV748('${escv(r.id)}')">Reopen</button>`:`<button class="secondary" onclick="closeCrewRequestEditV748('${escv(r.id)}')">Close request</button>`}</div></div>`}).join(''):'<p class="muted">No crew requests have been published yet.</p>'}<button class="secondary" onclick="closeModal()">Close</button>`);};
 // Add request manager to the existing Crew Management hub without replacing it.
-const oldHub=window.openCrewManagementHub;if(typeof oldHub==='function'&&!oldHub.__v748){window.openCrewManagementHub=function(){oldHub.apply(this,arguments);const modal=document.getElementById('modalBody')||document.querySelector('.modal-content')||document.getElementById('modalContent');if(modal&&!modal.querySelector('#crewRequestManagerV748')){const card=document.createElement('div');card.className='card';card.id='crewRequestManagerV748';card.innerHTML='<h3>🗂️ Manage Crew Requests</h3><p class="muted">Edit requests, adjust crew numbers and manage open or closed shifts.</p><button onclick="openCrewRequestManagerV748()">Manage Requests</button>';modal.appendChild(card);}};window.openCrewManagementHub.__v748=true;}
+const oldHub=window.openCrewManagementHub;if(typeof oldHub==='function'&&!oldHub.__v748){/* removed: superseded openCrewManagementHub */;window.openCrewManagementHub.__v748=true;}
 // Personal calendar bookings are green, not amber. The calendar itself uses three states only.
 const css=document.createElement('style');css.textContent='#staffCalendar .v746-cell.booked,#crewPersonalCalendarV746 .v746-pday.booked{background:rgba(42,125,75,.32)!important;border-color:#438b5d!important}.v748-note-dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#d8b45b;right:4px;top:4px}#staffCalendar .v746-cell{position:relative}#staffCalendar .v746-legend{gap:12px}';document.head.appendChild(css);
 })();
@@ -4708,30 +4697,8 @@ const css=document.createElement('style');css.textContent='#staffCalendar .v746-
  @media(max-width:480px){#crewManagement .v757-tiles{grid-template-columns:1fr}#modalBody .v757-hub-tiles,#modalContent .v757-hub-tiles,.modal-content .v757-hub-tiles{grid-template-columns:1fr}}
  `;
  document.head.appendChild(style);
- window.renderCrewManagementPage=function(){
-  const el=document.getElementById('crewManagement');if(!el)return;
-  const director=typeof isDirector==='function'&&isDirector();
-  el.innerHTML=`<div class="card"><div class="section-head"><div><h2 style="margin:0">👥 Crew Management</h2><div class="muted">Your crew tools, grouped into clear work areas.</div></div></div>
-   <div class="v757-section-label">Quick access</div><div class="v757-tiles">
-    <div class="v757-tile"><div class="v757-icon">⏱️</div><h3>Crew Hours</h3><p>Review timesheets, approve hours and export records.</p><button ${director?'':'disabled'} onclick="openAdminHours()">Open Crew Hours</button></div>
-    <div class="v757-tile"><div class="v757-icon">🧑‍🤝‍🧑</div><h3>Manage Crew</h3><p>Open the crew workspace for records, requests, inductions and access settings.</p><button ${director?'':'disabled'} onclick="openCrewManagementHub()">Open Manage Crew</button></div>
-   </div>${director?'':'<p class="small muted" style="margin-top:12px">Some crew administration tools require Director access.</p>'}</div>`;
- };
- window.openCrewManagementHub=function(){
-  if(typeof requireDirector==='function'&&!requireDirector('manage crew'))return;
-  openModal(`<div class="section-head"><div><h2 style="margin:0">👷 Manage Crew</h2><p class="muted" style="margin:5px 0 0">Choose a focused area. Each tool keeps its existing records and controls.</p></div></div>
-   <div class="v757-section-label">Crew records</div><div class="v757-hub-tiles">
-    <div class="v757-hub-tile"><h3>👥 Crew Profiles</h3><p>Personnel profiles, employment details, pay rates, documents and Health &amp; Safety compliance.</p><button onclick="closeModal();openCrewProfilesV747()">Open Crew Profiles</button></div>
-    <div class="v757-hub-tile"><h3>🦺 Casual Crew</h3><p>Induction submissions, acknowledgements and shareable induction link.</p><button onclick="closeModal();openCasualCrewManagement()">Open Casual Crew</button></div>
-   </div>
-   <div class="v757-section-label">Requests and staffing</div><div class="v757-hub-tiles">
-    <div class="v757-hub-tile"><h3>📣 Request Crew</h3><p>Publish a dated shift or request crew for an existing job.</p><button onclick="closeModal();staffRequestForm()">＋ Request Crew</button></div>
-    <div class="v757-hub-tile"><h3>🗂️ Manage Requests</h3><p>Review accepted crew, adjust requests and close or reopen shifts.</p><button onclick="closeModal();openCrewRequestManagerV748()">Manage Requests</button></div>
-   </div>
-   <div class="v757-section-label">Access and settings</div><div class="v757-hub-tiles">
-    <div class="v757-hub-tile"><h3>🔐 Crew Login Settings</h3><p>Manage crew PINs and whether login is required on this device.</p><button onclick="closeModal();crewLoginSettings()">Open Login Settings</button></div>
-   </div><button class="secondary" style="margin-top:14px" onclick="closeModal()">Close</button>`);
- };
+ /* removed: superseded renderCrewManagementPage */;
+ /* removed: superseded openCrewManagementHub */;
 })();
 
 </script>
@@ -4918,14 +4885,7 @@ window.previewLegacyCrewCalendarCleanupV164=function(){
  try{if(typeof window.renderStaffCalendar==='function')window.renderStaffCalendar();}catch(e){}
  try{if(typeof window.renderCrewAvailableShifts==='function')window.renderCrewAvailableShifts();}catch(e){}
 };
-window.openCrewProfilesV747=function(){
- if(!(typeof isDirector==='function'&&isDirector()))return alert('Director access required.');
- const users=(data.users||[]).filter(x=>x&&x.id&&String(x.name||'').trim().toLowerCase()!=='regency crew').slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
- const safe=v=>typeof esc==='function'?esc(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- openModal('<h2>👥 Crew Profiles</h2><p class="muted">Set each crew member as Regular Crew or Part Time Crew. This controls their default availability in the crew calendar.</p>'+users.map(u=>'<div class="card" style="margin:8px 0;padding:12px"><b>'+safe(u.name)+'</b><label style="display:block;margin-top:8px">Employment type<select style="width:100%" onchange="setCrewEmploymentType(\''+safe(u.id)+'\',this.value)"><option value="Regular Crew" '+((typeof staffType==='function'?staffType(u):u.staffType)==='Regular Crew'?'selected':'')+'>Regular Crew</option><option value="Part Time Crew" '+((typeof staffType==='function'?staffType(u):u.staffType)==='Part Time Crew'?'selected':'')+'>Part Time Crew</option></select></label></div>').join('')||'<p class="muted">No crew profiles found.</p>');
- const modal=document.getElementById('modalBody')||document.querySelector('.modal-content')||document.getElementById('modalContent');
- 
-};
+/* removed: superseded openCrewProfilesV747 */;
 
 })();
 </script>
@@ -5119,12 +5079,8 @@ window.anchorCrewCalendarV753=function(v){if(!v)return;anchor=fromKey(v);window.
  const users=()=>((data.users||[]).filter(u=>u&&u.id&&String(u.name||'').trim().toLowerCase()!=='regency crew').slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''))));
  const docsFor=id=>(typeof ensureV51==='function'?ensureV51().documents:[]).filter(d=>String(d.userId)===String(id));
  const money=n=>'£'+(Number(n)||0).toFixed(2);
- window.openCrewProfilesV747=function(){if(!director())return alert('Director access required.');renderDirectory();};
- function renderDirectory(){
-  if(!director())return alert('Director access required.');
-  const list=users();
-  openModal(`<div class="section-head"><div><h2 style="margin:0">👥 Crew Profiles</h2><p class="muted">Personnel profiles, employment details, pay rates, documents and Health &amp; Safety compliance.</p></div></div>${list.length?list.map(u=>{const w=typeof ensureWageSettings==='function'?ensureWageSettings(u):(u.wageSettings||{});const ds=docsFor(u.id);return `<div class="card" style="margin:9px 0;padding:13px"><div class="section-head"><div><b>${safe(u.name)}</b><div class="small muted">${safe(u.employmentType||u.staffType||'Employment type not set')} · ${safe(roleLabel(u.role))}</div></div><span class="badge">${ds.length} documents</span></div><div class="small muted">Standard rate: ${money(w.standardRate)} / hour</div><button style="width:100%;margin-top:9px" onclick="openDirectorCrewProfileV758('${safe(u.id)}')">Open full profile</button></div>`}).join(''):'<div class="empty">No crew members found.</div>'}<button class="secondary" onclick="closeModal()">Close</button>`);
- }
+ /* removed: superseded openCrewProfilesV747 */;
+ 
  window.openDirectorCrewProfileV758=function(id){
   try{
    if(!director())return alert('Director access required.');
@@ -5165,33 +5121,7 @@ window.anchorCrewCalendarV753=function(v){if(!v)return;anchor=fromKey(v);window.
 (function(){
   'use strict';
   function director(){ return typeof isDirector==='function' && isDirector(); }
-  window.renderCrewManagementPage = function(){
-    const el=document.getElementById('crewManagement');
-    if(!el)return;
-    if(!director()){
-      el.innerHTML='<div class="card"><h2>🔒 Crew Management</h2><p class="muted">This area is restricted to Director accounts. Crew Calendar remains available from the main menu.</p></div>';
-      return;
-    }
-    el.innerHTML=`
-      <div class="card">
-        <div class="section-head"><div><h2 style="margin:0">👥 Crew Management</h2><div class="muted">All crew administration in one place.</div></div></div>
-        <div class="v757-section-label">Crew records</div>
-        <div class="create-grid">
-               <div class="create-card"><div class="create-icon">📁</div><h3>Regular Crew Profiles</h3><p>Manage crew details, documents, qualifications and expiry dates.</p><button onclick="openRegularCrewRecords()">Open Crew Profiles</button></div>
-          <div class="create-card"><div class="create-icon">🦺</div><h3>Part Time Crew</h3><p>Manage casual crew inductions, acknowledgements and induction links.</p><button onclick="openCasualCrewManagement()">Open Part Time Crew</button></div>
-          <div class="create-card"><div class="create-icon">⏱️</div><h3>Crew Hours</h3><p>Review timesheets, approve hours and export records.</p><button onclick="openAdminHours()">Open Crew Hours</button></div>
-        </div>
-        <div class="v757-section-label">Requests and staffing</div>
-        <div class="create-grid">
-          <div class="create-card"><div class="create-icon">📣</div><h3>Request Crew</h3><p>Publish a dated shift or request crew for an existing job.</p><button onclick="staffRequestForm()">＋ Request Crew</button></div>
-          <div class="create-card"><div class="create-icon">🗂️</div><h3>Manage Requests</h3><p>Review accepted crew, adjust requests and close or reopen shifts.</p><button onclick="openCrewRequestManagerV748()">Manage Requests</button></div>
-        </div>
-        <div class="v757-section-label">Access and settings</div>
-        <div class="create-grid">
-          <div class="create-card"><div class="create-icon">🔐</div><h3>Crew Login Settings</h3><p>Manage crew PINs and whether login is required on this device.</p><button onclick="crewLoginSettings()">Open Login Settings</button></div>
-        </div>
-      </div>`;
-  };
+  /* removed: superseded renderCrewManagementPage */;
   window.openCrewManagementHub=function(){
     if(!director()){alert('Crew Management is restricted to Director accounts.');return;}
     if(typeof showPage==='function')showPage('crewManagement');
@@ -5518,8 +5448,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(state.view==='profiles'&&state.tab==='documents'&&String(current()?.id)===String(id))renderWorkspace();
  }
  window.openCrewProfilesBV165=function(id){if(!director())return alert('Director access required.');state.view='profiles';state.filter='All Crew';state.search='';state.selectedId=id||users()[0]?.id||null;state.tab='profile';state.privateDocsUserId=null;state.privateDocs=[];showPage('crewManagement');};
- window.openCrewProfilesV747=window.openCrewProfilesBV165;
- window.openRegularCrewRecords=async function(){return window.openCrewProfilesBV165();};
+ /* removed: superseded openCrewProfilesV747 */;
+ /* removed: superseded openRegularCrewRecords */;
  window.selectCrewProfileBV165=function(id){state.selectedId=id;state.tab='profile';state.privateDocsUserId=null;state.privateDocs=[];renderWorkspace();};
  window.setCrewProfileTabBV165=function(tab){if(!['profile','documents','qualifications','pay','notes'].includes(tab))return;state.tab=tab;renderWorkspace();};
  window.setCrewProfileFilterBV165=function(filter){state.filter=filter;renderWorkspace();};
