@@ -145,11 +145,18 @@
       });
     }
     clearHeaderControlTiles();
+    /* Only watch for the controls being added to the page. Never watch style/class
+       attributes here: the browser normalises values such as border:0 to 0px, so
+       re-writing styles from an attribute observer retriggers itself forever and
+       freezes the app on startup. The !important stylesheet above does the rest. */
     if(!window.__backstageHeaderTileObserver && window.MutationObserver){
-      window.__backstageHeaderTileObserver=new MutationObserver(clearHeaderControlTiles);
-      window.__backstageHeaderTileObserver.observe(document.documentElement,{
-        childList:true,subtree:true,attributes:true,attributeFilter:['class','style']
+      var tilesQueued=false;
+      window.__backstageHeaderTileObserver=new MutationObserver(function(){
+        if(tilesQueued)return;
+        tilesQueued=true;
+        requestAnimationFrame(function(){tilesQueued=false;clearHeaderControlTiles();});
       });
+      window.__backstageHeaderTileObserver.observe(document.body||document.documentElement,{childList:true,subtree:true});
     }
 
     window.renderNotificationBadge=function(){

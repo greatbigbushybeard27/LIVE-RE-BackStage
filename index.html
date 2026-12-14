@@ -1267,6 +1267,8 @@ body.light-theme .task-card .task-meta {color:#586b60!important;-webkit-text-fil
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const KEY='avtracker_v1';
+// Shared helper: several global renderers (e.g. renderEvents) use arr().
+function arr(v){return Array.isArray(v)?v:[]}
 let data;
 // V71.73: local storage can be full on iOS. Keep the live app usable and allow
 // cloud sync to continue even when the browser refuses to cache the main state.

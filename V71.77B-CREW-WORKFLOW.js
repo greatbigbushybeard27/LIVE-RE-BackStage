@@ -488,7 +488,7 @@
   if(window.__backstageHeaderNotificationsLoaderBV1)return;
   window.__backstageHeaderNotificationsLoaderBV1=true;
   var script=document.createElement('script');
-  script.src='notification-header.js?v=transparent-header-icons-1';
+  script.src='notification-header.js?v=transparent-header-icons-2-nofreeze';
   script.async=true;
   document.head.appendChild(script);
 })();
