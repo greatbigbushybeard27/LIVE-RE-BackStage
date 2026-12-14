@@ -1,22 +1,26 @@
 /* Backstage PWA recovery worker.
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
- * Adds visible startup diagnostics so standalone-app failures are not silently black.
  */
-const CACHE_NAME = 'backstage-pwa-recovery-v28';
+const CACHE_NAME = 'backstage-pwa-v29';
 const CORE = [
-  './V71.77B-CREW-WORKFLOW.js',
-  './enhanced-pay-rates.js',
-  './customer-documents.js',
-  './equipment-profiles.js',
-  './equipment-qr-labels.js',
+  './',
+  './index.html',
+  './sleek-ui.css?v=2',
+  './V71.77B-CREW-WORKFLOW.js?v=71.77B2',
+  './notification-header.js?v=transparent-header-icons-2-nofreeze',
+  './equipment-profiles.js?v=1',
+  './timesheet-period-fix-v4.js?v=4',
+  './equipment-qr-labels.js?v=1',
   './dry-hire.js?v=4',
-  './customer-supplier-directory.js',
-  './notification-header.js?v=11',
+  './customer-documents.js?v=1',
+  './customer-supplier-directory.js?v=1',
+  './enhanced-pay-rates.js?v=71.80',
+  './account-approvals.js?v=1',
   './regency-label-logo.svg',
   './manifest.webmanifest',
   './casual-induction.html',
-  './regency-banner.png',
-  './regency-banner-day.png',
+  './regency-banner.webp',
+  './regency-banner-day.webp',
   './regency-app-logo.png',
   './apple-touch-icon.png'
 ];
@@ -42,62 +46,10 @@ self.addEventListener('activate', event => {
   })());
 });
 
-function addBackstageScripts(html) {
-  const scripts = [];
-  if (!html.includes('equipment-profiles.js')) {
-    scripts.push('<script src="./equipment-profiles.js"></script>');
-  }
-  if (!html.includes('equipment-qr-labels.js')) {
-    scripts.push('<script src="./equipment-qr-labels.js"></script>');
-  }
-  if (!html.includes('dry-hire.js')) {
-    scripts.push('<script src="./dry-hire.js?v=3"></script>');
-  }
-  if (!html.includes('customer-documents.js')) {
-    scripts.push('<script src="./customer-documents.js"></script>');
-  }
-  if (!html.includes('notification-header.js')) {
-    scripts.push('<script src="./notification-header.js?v=11"></script>');
-  }
-  if (!html.includes('customer-supplier-directory.js')) {
-    scripts.push('<script src="./customer-supplier-directory.js"></script>');
-  }
-  if (!html.includes('enhanced-pay-rates.js')) {
-    scripts.push('<script src="./enhanced-pay-rates.js?v=71.80"></script>');
-  }
-  const diagnostic = `<script>
-  (function(){
-    function show(message, source, line){
-      if(document.getElementById('backstage-startup-diagnostic')) return;
-      var panel=document.createElement('pre');
-      panel.id='backstage-startup-diagnostic';
-      panel.style.cssText='position:fixed;z-index:2147483647;inset:12px;padding:18px;overflow:auto;white-space:pre-wrap;background:#210d0d;color:#fff;border:2px solid #d66;border-radius:12px;font:14px/1.5 monospace';
-      panel.textContent='Backstage could not finish starting.\\n\\n'+message+(source?'\\n\\n'+source+(line?':'+line:''):'')+'\\n\\nPlease send this message to support. Your saved data has not been cleared.';
-      (document.body||document.documentElement).appendChild(panel);
-    }
-    window.addEventListener('error',function(e){show(e.message||'A script or resource failed to load',e.filename,e.lineno);});
-    window.addEventListener('unhandledrejection',function(e){var r=e.reason;show(r&&r.message?r.message:String(r||'Unhandled promise rejection'));});
-  })();
-  </script>`;
-  const headerSurfaceFix = `<style id="backstage-transparent-header-surfaces-v1">
-    #backstageMenuButton,#backstageMenuButton:hover,#backstageMenuButton:focus,#backstageMenuButton:focus-visible,#backstageMenuButton:active,
-    #headerNotificationsButton,#headerNotificationsButton:hover,#headerNotificationsButton:focus,#headerNotificationsButton:focus-visible,#headerNotificationsButton:active,
-    .header-quick-actions #headerNotificationsButton {
-      background:transparent!important;background-color:transparent!important;background-image:none!important;
-      border:0!important;border-color:transparent!important;box-shadow:none!important;outline:0!important;
-      filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-      appearance:none!important;-webkit-appearance:none!important;
-    }
-    #backstageMenuButton::before,#backstageMenuButton::after,#headerNotificationsButton::before,#headerNotificationsButton::after {
-      content:none!important;display:none!important;background:transparent!important;border:0!important;box-shadow:none!important;
-    }
-    #backstageMenuButton svg,#headerNotificationsButton svg {background:transparent!important;fill:none!important}
-    .header-quick-actions #headerNotificationsButton svg,.header-quick-actions #headerNotificationsButton svg path {stroke:#a9d8c3!important;fill:none!important}
-  </style>`;
-  const instrumented = html.replace(/<head([^>]*)>/i, (match) => match + diagnostic + headerSurfaceFix);
-  return instrumented.replace(/<\/body>/i, scripts.join('\n') + '\n</body>');
-}
-
+// Network-first so updates arrive straight away, using the browser's normal
+// HTTP cache (unchanged files come back as a quick "not modified"), with the
+// offline cache as a fallback. The page is served as-is: it loads its own
+// feature scripts and styles.
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -106,38 +58,14 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const isDocument = request.mode === 'navigate' || url.pathname.endsWith('/index.html');
-
     try {
-      const fresh = await fetch(request, { cache: 'no-store' });
-      if (fresh && fresh.ok) {
-        if (isDocument) {
-          const cleanCopy = fresh.clone();
-          cache.put(request, cleanCopy).catch(() => {});
-          const type = fresh.headers.get('content-type') || '';
-          if (!type.includes('text/html')) return fresh;
-          const body = addBackstageScripts(await fresh.text());
-          const headers = new Headers(fresh.headers);
-          headers.delete('content-length');
-          headers.delete('content-encoding');
-          return new Response(body, { status: fresh.status, statusText: fresh.statusText, headers });
-        }
-        cache.put(request, fresh.clone()).catch(() => {});
-      }
+      const fresh = await fetch(request);
+      if (fresh && fresh.ok) cache.put(request, fresh.clone()).catch(() => {});
       return fresh;
     } catch (error) {
-      const cached = await caches.match(request);
-      if (cached) {
-        if (!isDocument) return cached;
-        const type = cached.headers.get('content-type') || '';
-        if (!type.includes('text/html')) return cached;
-        const body = addBackstageScripts(await cached.text());
-        const headers = new Headers(cached.headers);
-        headers.delete('content-length');
-        headers.delete('content-encoding');
-        return new Response(body, { status: cached.status, statusText: cached.statusText, headers });
-      }
-      return Response.error();
+      const cached = await caches.match(request) ||
+        (request.mode === 'navigate' ? await caches.match('./index.html') || await caches.match('./') : null);
+      return cached || Response.error();
     }
   })());
 });
