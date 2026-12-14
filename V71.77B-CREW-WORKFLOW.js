@@ -431,55 +431,11 @@
    return originalSave.call(this,id);
  };
 
- window.exportSelectedHoursExcel=function(){
-   const u=currentUser();if(!u)return showLoginOverlay();
-   const p=selectedPeriod(),rows=periodRows(u,p).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-   if(!rows.length)return alert('No hours to export for this pay period.');
-   const output=rows.map(x=>{
-     const segments=Array.isArray(x.segments)&&x.segments.length?x.segments:[];
-     const rate=segments.length?segments.map(s=>{
-       const rateValue=Number(s.rateSnapshot!=null?s.rateSnapshot:wageRateFor(u,s.rateType||'standard'));
-       return hourRateTypeLabel(s.rateType||'standard')+' £'+rateValue.toFixed(2)+'/hr';
-     }).join(' | '):hourRateTypeLabel(x.rateType||'standard')+' £'+Number(hourRateForEntry(x)||0).toFixed(2)+'/hr';
-     return {
-       Date:x.date||'',
-       'Time in':x.start||'',
-       'Time Out':x.finish||'',
-       Hours:Number((minutesForHourEntry(x)/60).toFixed(2)),
-       Rate:rate,
-       Amount:Number(wageForEntry(x).toFixed(2)),
-       Job:hourWorkLabel(x)
-     };
-   });
-   const totalHours=rows.reduce((sum,x)=>sum+minutesForHourEntry(x),0)/60;
-   const totalAmount=rows.reduce((sum,x)=>sum+wageForEntry(x),0);
-   output.push({Date:'TOTAL', 'Time in':'','Time Out':'',Hours:Number(totalHours.toFixed(2)),Rate:'',Amount:Number(totalAmount.toFixed(2)),Job:''});
-   const filename=`Regency_Timesheet_${p.start}_to_${p.end}`;
-   if(window.XLSX){
-     const ws=XLSX.utils.json_to_sheet(output),wb=XLSX.utils.book_new();
-     XLSX.utils.book_append_sheet(wb,ws,'Timesheet');XLSX.writeFile(wb,filename+'.xlsx');
-   }else{
-     const csv=[Object.keys(output[0]).join(','),...output.map(r=>Object.values(r).map(v=>`"${String(v).replaceAll('"','""')}"`).join(','))].join('\n');
-     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=filename+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-   }
- };
+ /* removed: superseded exportSelectedHoursExcel */;
 
- window.submitHoursPeriod=function(){
-   const u=currentUser();if(!u)return showLoginOverlay();
-   const p=selectedPeriod(),all=periodRows(u,p),pending=all.filter(x=>x.status!=='Submitted');
-   if(!pending.length)return alert('There are no unsubmitted hours in this pay period.');
-   openModal(`<h2>Confirm and submit timesheet?</h2><p>You are submitting <b>${p.start}</b> to <b>${p.end}</b>.</p><div class="profile-stat"><span>Unsubmitted entries</span><b>${pending.length}</b></div><div class="profile-stat"><span>Total period hours</span><b>${formatHours(all.reduce((n,x)=>n+minutesForHourEntry(x),0))}</b></div><p class="muted">Please check that the 26th has been added and all shifts are correct. Once submitted, these entries are locked.</p><div class="actions"><button class="secondary" onclick="closeModal();renderHoursPage(currentUser(),window.backstageSelectedPayPeriod,window.backstageSelectedPayPeriod.key!==currentPayPeriod().key)">Go Back</button><button class="green" onclick="confirmSubmitHoursPeriod()">Yes, confirm and submit</button></div>`);
- };
+ /* removed: superseded submitHoursPeriod */;
 
- window.confirmSubmitHoursPeriod=function(){
-   const u=currentUser();if(!u)return showLoginOverlay();
-   const p=selectedPeriod(),pending=periodRows(u,p).filter(x=>x.status!=='Submitted');
-   if(!pending.length)return alert('There are no unsubmitted hours in this pay period.');
-   const at=new Date().toISOString();pending.forEach(x=>{x.status='Submitted';x.submittedAt=at;});
-   save();logActivity({itemName:u.name,action:'Hours submitted',at,details:`Pay period ${p.start} to ${p.end}`});save();
-   closeModal();window.backstageSelectedPayPeriod=p;renderHoursPage(u,p,p.key!==currentPayPeriod().key);
-   openModal(`<h2>✅ Timesheet submitted</h2><p>Your timesheet for <b>${p.start}</b> to <b>${p.end}</b> has been submitted successfully.</p><p class="muted">These entries are now locked. Your next pay period starts on the 27th.</p><button class="green" style="width:100%" onclick="closeModal()">Return to timesheet</button>`);
- };
+ /* removed: superseded confirmSubmitHoursPeriod */;
 })();
 
 

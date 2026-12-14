@@ -6,7 +6,7 @@ const CORE = [
   './',
   './index.html',
   './sleek-ui.css?v=2',
-  './V71.77B-CREW-WORKFLOW.js?v=71.77B2',
+  './V71.77B-CREW-WORKFLOW.js?v=71.77B3',
   './notification-header.js?v=transparent-header-icons-2-nofreeze',
   './equipment-profiles.js?v=1',
   './timesheet-period-fix-v4.js?v=4',
