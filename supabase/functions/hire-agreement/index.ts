@@ -20,6 +20,18 @@ const terms = ["Rental Agreement terms and Conditions", "In this agreement the f
 const supabaseUrl=Deno.env.get("SUPABASE_URL")!;
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false}});
+// Only approved Backstage accounts (a login linked to an active crew profile,
+// or a registered director) may create links or read signed agreements.
+// Customers signing via their link use the token-based actions further down.
+const isApprovedMember=async(uid:string)=>{
+ const [links,directors]=await Promise.all([
+  admin.from("backstage_crew_identity_links").select("auth_user_id").eq("org_id","regency-events").eq("auth_user_id",uid).eq("is_active",true).limit(1),
+  admin.from("regency_casual_hs_directors").select("user_id").eq("user_id",uid).limit(1),
+ ]);
+ if(links.error)throw links.error;if(directors.error)throw directors.error;
+ return (links.data?.length||0)>0||(directors.data?.length||0)>0;
+};
+const notApproved=(req:Request)=>json(req,{error:"Your login has not been approved yet. Ask a director to approve it in Crew Management."},403);
 const sha=async(v:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const clean=(v:any,max=500)=>String(v??"").trim().slice(0,max);
 function wrap(text:string,font:any,size:number,max:number){const words=text.split(/\s+/);const lines:string[]=[];let line="";for(const w of words){const test=line?line+" "+w:w;if(font.widthOfTextAtSize(test,size)>max&&line){lines.push(line);line=w}else line=test}if(line)lines.push(line);return lines}
@@ -67,6 +79,7 @@ Deno.serve(async(req)=>{
    if(!auth.startsWith("Bearer "))return json(req,{error:"Crew login required to create a signing link."},401);
    const token=auth.slice(7);const {data:userData,error:userErr}=await admin.auth.getUser(token);
    if(userErr||!userData.user)return json(req,{error:"Your Backstage session has expired. Please sign in again."},401);
+   if(!(await isApprovedMember(userData.user.id)))return notApproved(req);
    const b=body.booking||{};if(!clean(b.id,150))return json(req,{error:"Hire booking ID is missing."},400);
    const raw=crypto.randomUUID()+"."+crypto.randomUUID();const hash=await sha(raw);
    const expires=new Date(Date.now()+7*86400000).toISOString();
@@ -81,6 +94,7 @@ Deno.serve(async(req)=>{
    if(!auth.startsWith("Bearer "))return json(req,{error:"Crew login required."},401);
    const {data:userData,error:userErr}=await admin.auth.getUser(auth.slice(7));
    if(userErr||!userData.user)return json(req,{error:"Your Backstage session has expired."},401);
+   if(!(await isApprovedMember(userData.user.id)))return notApproved(req);
    const bookingId=clean(body.bookingId,150);if(!bookingId)return json(req,{error:"Booking ID is missing."},400);
    const {data:rows,error:statusErr}=await admin.from("vehicle_hire_agreements").select("id,status,reference,pdf_path,created_at,expires_at,signed_at,booking_id,customer_email_status,company_email_status,email_last_error,email_sent_at").eq("booking_id",bookingId).order("created_at",{ascending:false}).limit(1);
    if(statusErr)throw statusErr;
@@ -91,6 +105,7 @@ Deno.serve(async(req)=>{
    if(!auth.startsWith("Bearer "))return json(req,{error:"Crew login required."},401);
    const {data:userData,error:userErr}=await admin.auth.getUser(auth.slice(7));
    if(userErr||!userData.user)return json(req,{error:"Your Backstage session has expired. Please sign in again."},401);
+   if(!(await isApprovedMember(userData.user.id)))return notApproved(req);
    const customerEmail=clean(body.customerEmail,254).toLowerCase();
    const customerName=clean(body.customerName,200).toLowerCase();
    if(!customerEmail&&!customerName)return json(req,{agreements:[]});
@@ -118,6 +133,7 @@ Deno.serve(async(req)=>{
    if(!auth.startsWith("Bearer "))return json(req,{error:"Crew login required."},401);
    const {data:userData,error:userErr}=await admin.auth.getUser(auth.slice(7));
    if(userErr||!userData.user)return json(req,{error:"Your Backstage session has expired. Please sign in again."},401);
+   if(!(await isApprovedMember(userData.user.id)))return notApproved(req);
    const bookingId=clean(body.bookingId,150);
    if(!bookingId)return json(req,{error:"Booking ID is missing."},400);
    const {data:rows,error:findErr}=await admin.from("vehicle_hire_agreements")
