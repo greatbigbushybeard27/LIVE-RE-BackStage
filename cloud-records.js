@@ -120,6 +120,13 @@
     return entry.idx + 1;
   }
 
+  // Versions the server refused (no permission), so the same version is not
+  // sent again, e.g. when the app re-applies its own defaults on opening.
+  function wasRefused(k, b, h){
+    var d = base.denied && base.denied[k];
+    return !!(d && b && d.v === b.v && d.h === h);
+  }
+
   // Local edits since the baseline, as save-function change entries.
   function diff(state){
     if (!base) return [];
@@ -127,6 +134,7 @@
     for (k in s.entries) {
       e = s.entries[k]; b = base.recs[k]; h = hashOf(e.data);
       if (b && !b.del && b.h === h) continue;
+      if (wasRefused(k, b, h)) continue;                        // already refused: do not resend
       var ch = { c: e.c, id: e.id, v: b ? b.v : 0, data: e.data, h: h };
       if (e.c !== '_doc' && e.c !== '_meta') ch.pos = (b && !b.del) ? b.p : newPos(state, e);
       changes.push(ch);
@@ -137,6 +145,7 @@
       var c = k.slice(0, k.indexOf(SEP)), id = k.slice(k.indexOf(SEP) + 1);
       if (c === '_meta' || c === '_doc') continue;                 // whole values are never removed
       if (!s.present[c]) continue;                                  // list missing entirely: leave alone
+      if (wasRefused(k, b, 'deleted')) continue;
       changes.push({ c: c, id: id, v: b.v, del: true });
     }
     return changes;
@@ -200,7 +209,7 @@
     if (local !== undefined) localHash = hashOf(toCloud ? toCloud(clone(local)) : local);
     var listPresent = c === '_doc' || c === '_meta' || Array.isArray(state[c]);
     var localEdited = b
-      ? (b.del ? local !== undefined : (local === undefined ? (c !== '_doc' && listPresent) : localHash !== b.h))
+      ? (b.del ? local !== undefined : (local === undefined ? (c !== '_doc' && listPresent) : (localHash !== b.h && !wasRefused(k, b, localHash))))
       : local !== undefined;
     if (c !== '_meta' && localEdited) return false;
 
@@ -222,6 +231,7 @@
       }
     }
     base.recs[k] = { v: v, h: hashOf(row.data), p: Number(row.pos) || 0, del: !!row.deleted };
+    if (base.denied) delete base.denied[k];
     return true;
   }
 
@@ -238,13 +248,14 @@
     } catch (e) {}
   }
 
-  // Send local edits. Returns { sent, conflicts:[labels], at }.
+  // Send local edits. Returns { sent, conflicts:[labels], denied:[labels], at }.
+  // denied: changes this login may not make (put back to the stored version).
   // payload: a cloud-form copy of the data (photo links as references).
   // live: the app's data object, where other people's winning versions go.
   async function push(client, payload, live){
     if (!base) throw new Error('No sync baseline on this device. Download the shared company data first.');
     var changes = diff(payload);
-    if (!changes.length) return { sent: 0, conflicts: [], at: base.stamp };
+    if (!changes.length) return { sent: 0, conflicts: [], denied: [], at: base.stamp };
     var res = await client.rpc('backstage_save_records', {
       p_org: ORG, p_client: clientId,
       p_changes: changes.map(function(ch){ var o = { c: ch.c, id: ch.id, v: ch.v }; if (ch.del) o.del = true; else o.data = ch.data; if (ch.pos !== undefined) o.pos = ch.pos; return o; })
@@ -256,20 +267,26 @@
       var ch = byKey[key(s.c, s.id)]; if (!ch) return;
       base.recs[key(s.c, s.id)] = { v: Number(s.v), h: ch.del ? (base.recs[key(s.c, s.id)] || {}).h : ch.h, p: ch.pos !== undefined ? ch.pos : ((base.recs[key(s.c, s.id)] || {}).p || 0), del: !!ch.del };
       if (s.c === '_meta') base.kinds = clone(ch.data);
+      if (base.denied) delete base.denied[key(s.c, s.id)];
     });
-    var labels = [];
+    var labels = [], denied = [];
     (out.conflicts || []).forEach(function(cf){
       var ch = byKey[key(cf.c, cf.id)];
-      stashConflict(ch || { c: cf.c, id: cf.id }, cf.data);
+      // A refused change (no permission) is not kept: the stored version comes back.
+      if (!cf.denied) stashConflict(ch || { c: cf.c, id: cf.id }, cf.data);
       var row = { collection: cf.c, record_id: cf.id, data: cf.data, pos: cf.pos, version: cf.v, deleted: cf.del, updated_at: cf.updated_at };
       // Theirs wins: drop our baseline entry for it so applyRow replaces our copy.
       delete base.recs[key(cf.c, cf.id)];
       forceApply(live, row);
-      if (cf.c !== '_meta') labels.push(label(cf.c, (ch && ch.data) || cf.data));
+      if (cf.denied && ch) {
+        base.denied = base.denied || {};
+        base.denied[key(cf.c, cf.id)] = { v: Number(cf.v), h: ch.del ? 'deleted' : ch.h };
+      }
+      if (cf.c !== '_meta') (cf.denied ? denied : labels).push(label(cf.c, (ch && ch.data) || cf.data));
     });
     // base.stamp is left alone: only a fetch may move it forward.
     newToken(); stampState(live); saveBase();
-    return { sent: changes.length, conflicts: labels, at: base.stamp };
+    return { sent: changes.length, conflicts: labels, denied: denied, at: base.stamp };
   }
 
   function forceApply(state, row){

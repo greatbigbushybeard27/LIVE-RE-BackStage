@@ -1264,7 +1264,7 @@ body.light-theme .task-card .task-meta {color:#586b60!important;-webkit-text-fil
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="cloud-records.js?v=1"></script>
+<script src="cloud-records.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const KEY='avtracker_v1';
@@ -1381,6 +1381,7 @@ async function cloudFetchRemote(){if(!cloudIsReady())return null;try{return awai
 function cloudToCloud(v){return window.BackstagePhotos?window.BackstagePhotos.toCloud(v):v}
 function cloudLocalPayload(){return cloudToCloud(cloudStatePayload())}
 let cloudLoadInFlight=false, cloudRealtimeTimer=null;
+function notifyCloudDenied(labels){if(!labels||!labels.length)return;const list=labels.slice(0,8).join('\n• ')+(labels.length>8?`\n…and ${labels.length-8} more`:'');setTimeout(()=>alert(`These changes were not saved because only a director can make them:\n\n• ${list}\n\nThe saved version has been put back.`),50)}
 function notifyCloudConflicts(labels){if(!labels||!labels.length)return;const list=labels.slice(0,8).join('\n• ')+(labels.length>8?`\n…and ${labels.length-8} more`:'');setTimeout(()=>alert(`Someone changed the same thing on another device at the same time, so their version was kept:\n\n• ${list}\n\nYour version is saved on this device in case it is needed.`),50)}
 // Replace this device's data with the shared company data (first sync, or on request).
 function cloudAdoptRemote(rows){const clean=BackstageRecords.adopt(rows);const identityChanged=applyCraigCloudIdentityMerge(clean);cloudApplying=true;try{data=clean;normalizeDataShape();persistMainData();}finally{cloudApplying=false;}cloudDirty=false;cloudConflict=false;cloudVersion=BackstageRecords.stamp()||new Date().toISOString();persistCloudSyncStamp(new Date().toISOString());return identityChanged}
@@ -1447,7 +1448,8 @@ async function cloudPush(){
    if(window.BackstagePhotos)await window.BackstagePhotos.uploadPending();
    const result=await BackstageRecords.push(supabaseClient,cloudLocalPayload(),data);
    persistMainData();
-   if(result.conflicts.length){cloudApplying=true;try{normalizeDataShape();persistMainData();}finally{cloudApplying=false;}render();notifyCloudConflicts(result.conflicts);}
+   const denied=result.denied||[];
+   if(result.conflicts.length||denied.length){cloudApplying=true;try{normalizeDataShape();persistMainData();}finally{cloudApplying=false;}render();notifyCloudConflicts(result.conflicts);notifyCloudDenied(denied);}
    cloudConflict=false;
    cloudLastError='';
    cloudVersion=BackstageRecords.stamp()||cloudVersion;
