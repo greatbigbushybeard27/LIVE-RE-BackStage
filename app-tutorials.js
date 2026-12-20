@@ -5,6 +5,28 @@
   'use strict';
   var GUIDES = [
     {
+      id: 'join-the-app',
+      title: 'How to join the app (new crew)',
+      description: 'Sign up from a QR code, wait for a director to approve you, and you are in.',
+      video: 'tutorials/join-the-app.mp4?v=1',
+      poster: 'tutorials/join-the-app.jpg?v=1',
+      length: '0:42',
+      steps: [
+        'Ask a crew member who is already in the app to open the menu and tap <b>Invite new crew (QR)</b>. It shows a QR code on their phone.',
+        'Open your phone\'s <b>camera</b>, point it at the code, and tap the link that appears. The app opens on a sign-up form.',
+        'Type your <b>name</b> (as you want it on the crew list), your <b>email</b> and a <b>password</b>. Type the password a second time to confirm it, then tap <b>Request access</b>.',
+        'If the app says to check your email, open the email (look in spam too), tap the link to confirm, then come back and log in with your email and password.',
+        'You will see <b>Waiting for approval</b>. Leave it open and let your director know you have signed up. You do not need to do anything else.',
+        'When a director approves you, the screen opens the app by itself. You can also tap <b>Check now</b>.',
+        'Next time you open the app you will already be logged in. If you are ever logged out, tap <b>Log in / create cloud account</b> and use the same email and password. If you forget your password, tap <b>Forgot password?</b> there.'
+      ],
+      tips: [
+        'Use an email address you check, because password resets are sent there.',
+        'Put the app on your home screen so it opens like any other app. <b>iPhone:</b> open the link in Safari, tap the Share button, then <b>Add to Home Screen</b>. <b>Android:</b> open the link in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>.',
+        'You only need one login. Do not sign up twice. If something goes wrong, tell a director.'
+      ]
+    },
+    {
       id: 'scan-a-quote',
       title: 'Scan a quote to create a booking',
       description: 'Take a photo of a quote and the app fills in the new job for you.',
@@ -41,6 +63,45 @@
       '</details></div>';
   }
 
+  // Opens one guide in a pop-up (used from the login screen, where the App Tutorials page is not reachable).
+  function openGuide(id){
+    var g = GUIDES.filter(function(x){ return x.id === id; })[0]; if (!g || typeof openModal !== 'function') return;
+    openModal(card(g));
+  }
+  window.openJoinGuide = function(){
+    openGuide('join-the-app');
+    var body = document.getElementById('modalBody'), c = body && body.querySelector('#tut_join-the-app');
+    if (c && !c.querySelector('#joinGuideActions')) {
+      c.insertAdjacentHTML('beforeend', '<div id="joinGuideActions" class="actions" style="margin-top:12px"><button onclick="closeModal();openJoinSignup()">Sign up now</button><button class="secondary" onclick="closeModal();showLoginOverlay()">Back to log in</button></div>');
+    }
+  };
+
+  // A "New here?" button on the login screen
+  function hookLogin(){
+    if (typeof window.showLoginOverlay !== 'function' || window.showLoginOverlay.__guide) return;
+    var orig = window.showLoginOverlay;
+    var f = function(){
+      var r = orig.apply(this, arguments);
+      try {
+        var box = document.getElementById('crewLoginOverlay'), cardEl = box && box.querySelector('.login-card');
+        if (cardEl && !cardEl.querySelector('#loginHowTo')) {
+          var cu = typeof currentUser === 'function' ? currentUser() : null;
+          if (!cu) {
+            var b = document.createElement('button'); b.type = 'button'; b.id = 'loginHowTo'; b.className = 'secondary';
+            b.style.cssText = 'width:100%;margin:8px 0'; b.textContent = '📖 New here? How to join (video)';
+            b.onclick = function(){ var o = document.getElementById('crewLoginOverlay'); if (o) o.remove(); window.openJoinGuide(); };
+            var first = cardEl.querySelector('button'); var anchor = null;
+            cardEl.querySelectorAll('button').forEach(function(x){ if (!anchor && /cloud account/i.test(x.textContent)) anchor = x; });
+            (anchor || first || cardEl).insertAdjacentElement(anchor || first ? 'afterend' : 'beforeend', b);
+          }
+        }
+      } catch (e) { console.warn('login how-to', e); }
+      return r;
+    };
+    f.__guide = true; window.showLoginOverlay = f;
+  }
+  hookLogin();
+
   function addGuides(){
     var el = document.getElementById('appTutorials'); if (!el || el.querySelector('#tut_builtin')) return;
     var host = el.querySelector('.card'); if (!host) return;
@@ -57,5 +118,5 @@
     f.__guides = true; window.renderAppTutorialsPage = f;
   }
   hook();
-  window.BackstageGuides = { GUIDES: GUIDES, addGuides: addGuides };
+  window.BackstageGuides = { GUIDES: GUIDES, addGuides: addGuides, openGuide: openGuide };
 })();

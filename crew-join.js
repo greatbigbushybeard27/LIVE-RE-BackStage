@@ -43,6 +43,7 @@
       '<label>Confirm password</label><input id="join_pw2" type="password" autocomplete="new-password">' +
       '<div class="actions"><button id="join_go" onclick="submitJoin()">Request access</button></div>' +
       '<div id="join_msg" class="small" style="margin-top:10px"></div>' +
+      '<button class="secondary" style="width:100%;margin-top:10px" onclick="closeModal();openJoinGuide()">📖 How does joining work? (video)</button>' +
       '<button class="secondary" style="width:100%;margin-top:10px" onclick="closeModal();cloudAuthModal()">I already have an account</button>');
   };
   window.cloudSignUp = window.openJoinSignup;     // the old "Create account" button now opens this form
