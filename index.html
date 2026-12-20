@@ -1209,6 +1209,7 @@ body.light-theme .task-card .task-meta {color:#586b60!important;-webkit-text-fil
  <button class="menu-drawer-link" data-page="staffCalendar" onclick="menuShowPage('staffCalendar')"><span class="menu-icon">📅</span>Crew Calendar</button>
  <button class="menu-drawer-link" data-page="healthSafety" onclick="menuShowPage('healthSafety')"><span class="menu-icon">🦺</span>Health &amp; Safety</button>
  <button class="menu-drawer-link" data-page="appTutorials" onclick="menuShowPage('appTutorials')"><span class="menu-icon">🎬</span>App Tutorials</button>
+ <button class="menu-drawer-link" onclick="closeBackstageMenu();openJoinApp()"><span class="menu-icon">📲</span>Invite new crew (QR)</button>
  <button class="menu-drawer-link" data-page="windForecast" onclick="menuShowPage('windForecast')"><span class="menu-icon">🌬️</span>Weather &amp; Wind</button>
  <button class="menu-drawer-link" data-page="activity" onclick="menuShowPage('activity')"><span class="menu-icon">📈</span>Activity Tracker</button>
  <button class="menu-drawer-link" data-page="expenseClaims" onclick="menuShowPage('expenseClaims')"><span class="menu-icon">💷</span>Expense Claims</button>
@@ -5364,7 +5365,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     <div class="bv165-hub-grid">
      <div class="create-card"><div class="create-icon">📣</div><h3>Request Crew</h3><p>Publish a dated shift or request crew for an existing job.</p><button onclick="staffRequestForm()">＋ Request Crew</button></div>
      <div class="create-card"><div class="create-icon">🗂️</div><h3>Manage Requests</h3><p>Review accepted crew, adjust requests and close or reopen shifts.</p><button onclick="openCrewRequestManagerV748()">Manage Requests</button></div>
-     <div class="create-card"><div class="create-icon">✅</div><h3>Account Approvals</h3><p>Approve new cloud logins and link them to a crew profile.</p><button onclick="openAccountApprovals()">Open Approvals</button></div>
+     <div class="create-card"><div class="create-icon">✅</div><h3>Account Approvals</h3><p>Approve people who have signed up and create their crew profile.</p><button onclick="openAccountApprovals()">Open Approvals</button></div>
      <div class="create-card"><div class="create-icon">🔐</div><h3>Crew Login Settings</h3><p>Manage crew PINs and whether login is required on this device.</p><button onclick="crewLoginSettings()">Open Login Settings</button></div>
     </div></div>`;
  }
@@ -5863,6 +5864,7 @@ if(publicToken){window.addEventListener('load',()=>window.openHireAgreementCusto
 <script src="account-approvals.js?v=1"></script>
 <script src="quote-scan.js?v=3"></script>
 <script src="app-tutorials.js?v=1"></script>
+<script src="crew-join.js?v=1"></script>
 <link rel="stylesheet" href="sleek-ui.css?v=3" id="backstage-sleek-ui">
 </body>
 </html>
