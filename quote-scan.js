@@ -78,7 +78,8 @@
     return fixLocal(toks.join(' '));
   }
 
-  function parseQuote(raw){
+  function parseQuote(raw, opts){
+    var cont = !!(opts && opts.continuation);   // page 2, 3...: equipment lines only
     var all = String(raw || '').split(/\r?\n/).map(cleanLine).filter(Boolean);
     var res = { quoteNo: '', customerName: '', address: [], eventName: '', eventDate: '', endDate: '', items: [], notes: [] };
 
@@ -128,7 +129,7 @@
 
     // Description area: first plain line is the job name, lines with a quantity are equipment
     var from = iDesc >= 0 ? iDesc + 1 : (iEvt >= 0 ? iEvt + 2 : 0);
-    var last = null, titleTaken = false;
+    var last = (cont && opts.last) || null, titleTaken = cont;
     for (var i = from; i < iEnd; i++) {
       var line = all[i].replace(/^[^A-Za-z0-9'"(£]+/, '').replace(/^[a-z]{1,3}\s+(?=[A-Z0-9])/, '').replace(/^\d{1,3}\s+(?=\d)/, '');
       if (alnumRatio(line) < 0.5 || line.replace(/[^A-Za-z]/g, '').length < 2) continue;
@@ -150,6 +151,8 @@
       }
     }
 
+    if (cont) { res.last = last; return res; }
+
     // Dates that look odd are flagged for the user to check
     var now = new Date(), y0 = now.getFullYear();
     if (!res.eventDate) res.notes.push('I could not find the event date.');
@@ -157,6 +160,16 @@
     if (!res.customerName) res.notes.push('I could not find the customer.');
     if (!res.eventName) res.notes.push('I could not find a job name.');
     return res;
+  }
+
+  // Later pages carry only equipment lines (and may repeat the page header); add them to the first page's result.
+  function addPage(first, raw){
+    var more = parseQuote(raw, { continuation: true, last: first._last || null });
+    var seen = {}; first.items.forEach(function(it){ seen[it.desc.toLowerCase() + '|' + it.qty] = 1; });
+    var added = 0;
+    more.items.forEach(function(it){ var k = it.desc.toLowerCase() + '|' + it.qty; if (!seen[k]) { seen[k] = 1; first.items.push(it); added++; } });
+    first._last = first.items[first.items.length - 1] || null;
+    return added;
   }
 
   /* ------------------------------------------------------------------ *
@@ -321,6 +334,7 @@
    *  The New Event Job form
    * ------------------------------------------------------------------ */
   var api;
+  var scanned = null, pages = 0;   // first page's result, so more pages can be added
   var pending = null;     // equipment lines waiting for the job to be created
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function(id){ return document.getElementById(id); };
@@ -373,18 +387,27 @@
   }
 
   async function onPick(input){
-    var file = input.files && input.files[0]; input.value = '';
-    if (!file) return;
+    var files = Array.prototype.slice.call(input.files || []); input.value = '';
+    if (!files.length) return;
+    var more = input === $('qs_file2');
     var msg = $('qs_msg'), bar = $('qs_bar'), btn = $('qs_btn');
-    btn.disabled = true; bar.style.display = 'block';
+    btn.disabled = true; $('qs_more').disabled = true; bar.style.display = 'block';
     var prog = function(text, f){ msg.textContent = text; bar.firstChild.style.width = Math.round((f || 0) * 100) + '%'; };
     try {
-      var text = await readText(file, prog);
-      var parsed = parseQuote(text);
-      var r = fillForm(parsed);
+      var parsed, r, startAt = 0;
+      if (more && scanned) { parsed = scanned; startAt = 0; }
+      for (var fi = 0; fi < files.length; fi++) {
+        var label = files.length > 1 ? 'Page ' + (fi + 1) + ' of ' + files.length + ': ' : '';
+        var text = await readText(files[fi], function(t, f){ prog(label + t, f); });
+        if (!parsed) { parsed = parseQuote(text); parsed._last = parsed.items[parsed.items.length - 1] || null; scanned = parsed; pages = 1; }
+        else { addPage(parsed, text); pages++; }
+      }
+      r = more ? { filled: [], check: [] } : fillForm(parsed);
       pending = parsed.items.length ? { items: parsed.items, quoteNo: parsed.quoteNo } : null;
+      $('qs_more').style.display = 'inline-block';
       var bits = [];
-      if (r.filled.length) bits.push('<b style="color:#9be0bf">Filled in: ' + esc(r.filled.join(', ')) + '.</b>');
+      if (more) bits.push('<b style="color:#9be0bf">Page added (' + pages + ' page' + (pages === 1 ? '' : 's') + ' so far).</b>');
+      else if (r.filled.length) bits.push('<b style="color:#9be0bf">Filled in: ' + esc(r.filled.join(', ')) + '.</b>');
       else bits.push('<b style="color:#f0c27b">I could not find booking details on that photo.</b> Try again with the whole page in view, flat, in good light.');
       if (pending) bits.push(parsed.items.length + ' equipment line' + (parsed.items.length === 1 ? '' : 's') + ' found. After you create the job you can match them to your stock.');
       var warn = parsed.notes.concat(r.check.map(function(x){ return x.charAt(0).toUpperCase() + x.slice(1) + '.'; }));
@@ -394,7 +417,7 @@
     } catch (e) {
       console.error('Quote scan failed', e);
       msg.innerHTML = '<span style="color:#f0c27b">The scan did not work: ' + esc(e && e.message || e) + '</span>';
-    } finally { btn.disabled = false; bar.style.display = 'none'; }
+    } finally { btn.disabled = false; $('qs_more').disabled = false; bar.style.display = 'none'; }
   }
 
   function injectScanUI(){
@@ -403,10 +426,13 @@
     var h = body.querySelector('h2'); if (!h) return;
     h.insertAdjacentHTML('afterend',
       '<div class="qs-box" id="qs_box"><button type="button" class="secondary" id="qs_btn">📷 Scan a quote to fill this in</button>' +
-      '<input type="file" id="qs_file" accept="image/*" style="display:none">' +
-      '<div class="qs-bar" id="qs_bar" style="display:none"><i></i></div><div class="qs-msg small" id="qs_msg">Take a photo of one of your quotes, or choose one from your gallery.</div></div>');
+      '<input type="file" id="qs_file" accept="image/*" multiple style="display:none">' +
+      '<button type="button" class="secondary" id="qs_more" style="display:none;margin-left:6px">➕ Add another page</button><input type="file" id="qs_file2" accept="image/*" multiple style="display:none">' +
+      '<div class="qs-bar" id="qs_bar" style="display:none"><i></i></div><div class="qs-msg small" id="qs_msg">Take a photo of your quote, or choose it from your gallery. For a quote with several pages, choose all the pages together, or add the next page afterwards.</div></div>');
     $('qs_btn').onclick = function(){ $('qs_file').click(); };
     $('qs_file').onchange = function(){ onPick(this); };
+    $('qs_more').onclick = function(){ $('qs_file2').click(); };
+    $('qs_file2').onchange = function(){ onPick(this); };
   }
 
   /* ------------------------------------------------------------------ *
@@ -508,7 +534,7 @@
   function hook(){
     if (typeof window.newEventJob === 'function' && !window.newEventJob.__qs) {
       var origNew = window.newEventJob;
-      window.newEventJob = function(){ pending = null; var r = origNew.apply(this, arguments); try { injectScanUI(); } catch (e) { console.warn(e); } return r; };
+      window.newEventJob = function(){ pending = null; scanned = null; pages = 0; var r = origNew.apply(this, arguments); try { injectScanUI(); } catch (e) { console.warn(e); } return r; };
       window.newEventJob.__qs = true;
     }
     if (typeof window.addEventJob === 'function' && !window.addEventJob.__qs) {
@@ -527,7 +553,7 @@
     }
   }
 
-  api = { lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, GOOD: GOOD };
+  api = { lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') { window.BackstageQuoteScan = api; hook(); }
 })();
