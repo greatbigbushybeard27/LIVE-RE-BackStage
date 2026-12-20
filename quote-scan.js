@@ -447,6 +447,17 @@
     });
     return out;
   }
+  // Which section an unmatched line most likely belongs in (the user can change it).
+  function guessSection(desc){
+    var d = String(desc || '').toLowerCase();
+    if (/\b(loo|loos|toilet|toilets|urinal|wc|portaloo|portaloos)\b/.test(d)) return 'portaloo';
+    if (/chiller|fridge|freezer|cold room|caravan|\bpa\b|sound system/.test(d)) return 'paChillers';
+    if (/forklift|telehandler|pallet|trolley|loader|handling/.test(d)) return 'handling';
+    if (/generator|kva|distro|cable|power|light|uplight|\bled\b|strip|fluorescent|lamp|socket|diesel|fuel/.test(d)) return 'power';
+    if (/chair|table|trestle|\bbar\b|stool|bench|sofa|barrier|carpet|furniture|prop\b/.test(d)) return 'furniture';
+    return 'marquee';
+  }
+  var FREE_SECTIONS = SECTIONS.filter(function(z){ return z[0] !== 'av'; });   // AV is tracked item by item, so no free-text lines there
   var ctx = null;     // { eventId, rows:[{item, cands, options}], quoteNo }
   function freeNow(e, x){ try { return stockAvailable(x, e.date || '', e.id, e.endDate || e.date || ''); } catch (err) { return 0; } }
 
@@ -455,11 +466,11 @@
     styleOnce();
     var stock = stockList();
     var rows = items.map(function(it){ return { item: it, cands: candidates(it.desc, stock) }; });
-    var html = '<h2>Equipment from the quote</h2><p class="muted">The job “' + esc(e.name) + '” has been created. Below are the equipment lines on the quote. Pick the matching stock for any you want added. Nothing is added unless it is chosen. Availability is checked for the event dates.</p>';
+    var html = '<h2>Equipment from the quote</h2><p class="muted">The job “' + esc(e.name) + '” has been created. Below are the equipment lines on the quote. Pick the matching stock where there is one. Lines that are not in your stock yet are added to the booking exactly as written (with no stock reserved), so nothing on the quote is lost. Availability is checked for the event dates.</p>';
     rows.forEach(function(r, i){
       var best = r.cands[0], pre = best && best.score >= GOOD;
       var seen = {};
-      var opts = '<option value="">Don\'t add</option>';
+      var opts = '<option value="">Not in my stock yet: add as written</option><option value="__skip">Leave this line out</option>';
       if (r.cands.length) {
         opts += '<optgroup label="Suggested matches">';
         r.cands.forEach(function(c){ seen[c.s.k + '|' + c.s.x.id] = 1; opts += '<option value="' + esc(c.s.k + '|' + c.s.x.id) + '"' + (pre && c === best ? ' selected' : '') + '>' + esc(c.s.x.name) + ' · ' + esc(c.s.label) + ' · ' + freeNow(e, c.s.x) + ' free</option>'; });
@@ -470,15 +481,21 @@
         .map(function(s){ return '<option value="' + esc(s.k + '|' + s.x.id) + '">' + esc(s.x.name) + ' · ' + esc(s.label) + ' · ' + freeNow(e, s.x) + ' free</option>'; }).join('') + '</optgroup>';
       html += '<div class="qs-line"><b>' + esc(r.item.qty) + ' ×</b> ' + esc(r.item.desc) +
         '<select id="qs_pick_' + i + '">' + opts + '</select>' +
+        '<div class="small muted qs-sec" id="qs_secbox_' + i + '" style="margin-top:6px">If added as written, put it under <select id="qs_sec_' + i + '" style="width:auto;display:inline-block">' + FREE_SECTIONS.map(function(z){ return '<option value="' + z[0] + '"' + (z[0] === guessSection(r.item.desc) ? ' selected' : '') + '>' + esc(z[1]) + '</option>'; }).join('') + '</select></div>' +
         '<div style="margin-top:6px"><label class="small" style="display:inline">Quantity </label><input class="qs-qty" id="qs_qty_' + i + '" type="number" min="1" step="1" value="' + esc(r.item.qty) + '"></div>' +
-        (pre ? '<div class="small" style="color:#9be0bf;margin-top:4px">Looks like a good match. Check it.</div>' : (r.cands.length ? '<div class="small muted" style="margin-top:4px">Possible matches only. Choose one if it is right.</div>' : '<div class="small muted" style="margin-top:4px">No match in your stock.</div>')) +
+        (pre ? '<div class="small" style="color:#9be0bf;margin-top:4px">Looks like a good match. Check it.</div>' : (r.cands.length ? '<div class="small muted" style="margin-top:4px">Possible matches only. Choose one if it is right.</div>' : '<div class="small muted" style="margin-top:4px">No match in your stock. It will be added to the booking as written.</div>')) +
         '</div>';
     });
-    html += '<label class="multi-row" style="margin-top:12px"><input type="checkbox" id="qs_notes" checked style="width:22px;height:22px;margin:0"><span>Save the lines I don\'t add into the job notes</span></label>' +
+    html += '<label class="multi-row" style="margin-top:12px"><input type="checkbox" id="qs_notes" style="width:22px;height:22px;margin:0"><span>Save any lines I leave out into the job notes</span></label>' +
       '<button style="margin-top:10px;width:100%" onclick="BackstageQuoteScan.applyEquipment()">Add the chosen equipment</button>' +
       '<button class="secondary" style="margin-top:8px;width:100%" onclick="BackstageQuoteScan.skipEquipment()">Skip, I\'ll do it later</button><div id="qs_result" class="small" style="margin-top:8px"></div>';
     ctx = { eventId: eventId, rows: rows, stock: stock, quoteNo: quoteNo };
     openModal(html);
+    rows.forEach(function(r, i){
+      var sel = $('qs_pick_' + i), box = $('qs_secbox_' + i); if (!sel || !box) return;
+      var sync = function(){ box.style.display = sel.value === '' ? '' : 'none'; };
+      sel.onchange = sync; sync();
+    });
   }
 
   function applyEquipment(){
@@ -489,7 +506,20 @@
       var sel = $('qs_pick_' + i); if (!sel) return;
       var pick = sel.value || '';
       var qty = Math.max(1, Math.floor(Number(($('qs_qty_' + i) || {}).value) || 1));
-      if (!pick) { if (!r.done) leftOut.push(r.item.qty + ' × ' + r.item.desc); return; }
+      if (r.done) return;
+      if (pick === '__skip') { leftOut.push(r.item.qty + ' × ' + r.item.desc); return; }
+      if (!pick) {      // not in stock yet: keep the line on the booking exactly as written
+        var fk = ($('qs_sec_' + i) || {}).value || guessSection(r.item.desc);
+        e.sections = e.sections || {}; e.sections[fk] = e.sections[fk] || [];
+        e.sections[fk].push({ name: r.item.desc, qty: qty, notes: 'From quote. Not matched to stock yet.', inventoryType: fk, inventoryId: '', asset: '', fromQuote: true });
+        e.categoryStatuses = e.categoryStatuses || {}; e.categoryStatuses[fk] = e.categoryStatuses[fk] || 'Not Started';
+        added.push(qty + ' × ' + r.item.desc);
+        r.done = true; sel.disabled = true;
+        var q0 = $('qs_qty_' + i); if (q0) q0.disabled = true;
+        var sb = $('qs_secbox_' + i); if (sb) sb.style.display = 'none';
+        sel.insertAdjacentHTML('afterend', '<div class="small" style="color:#9be0bf;margin-top:4px">Added as written under ' + esc((FREE_SECTIONS.find(function(z){ return z[0] === fk; }) || [fk, fk])[1]) + '</div>');
+        return;
+      }
       var k = pick.split('|')[0], id = pick.slice(k.length + 1);
       var s = ctx.stock.find(function(z){ return z.k === k && String(z.x.id) === id; });
       if (!s) { problems.push(r.item.desc + ': that stock item could not be found.'); return; }
