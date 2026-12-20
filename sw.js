@@ -1,10 +1,13 @@
 /* Backstage PWA recovery worker.
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  */
-const CACHE_NAME = 'backstage-pwa-v32';
+const CACHE_NAME = 'backstage-pwa-v33';
 // Photos from the private regency-photos bucket. Files are named by content
 // hash and never change, so a cached copy is always right (and works offline).
 const PHOTO_CACHE = 'regency-photos-v1';
+// The on-device text reader for "Scan quote" (large, never changes): fetched on
+// first use, then kept so scanning works offline.
+const OCR_CACHE = 'regency-ocr-v1';
 const CORE = [
   './',
   './index.html',
@@ -21,6 +24,7 @@ const CORE = [
   './account-approvals.js?v=1',
   './photo-storage.js?v=1',
   './cloud-records.js?v=2',
+  './quote-scan.js?v=1',
   './regency-label-logo.svg',
   './manifest.webmanifest',
   './casual-induction.html',
@@ -67,6 +71,17 @@ self.addEventListener('fetch', event => {
       if (hit) return hit;
       const fresh = await fetch(request.url, { mode: 'cors', credentials: 'omit' });
       if (fresh.ok) cache.put(key, fresh.clone()).catch(() => {});
+      return fresh;
+    })());
+    return;
+  }
+  if (url.origin === self.location.origin && /\/ocr\/(core|lang)\/|\/ocr\/(tesseract|worker)\.min\.js$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(OCR_CACHE);
+      const hit = await cache.match(url.pathname);
+      if (hit) return hit;
+      const fresh = await fetch(request.url);
+      if (fresh.ok) cache.put(url.pathname, fresh.clone()).catch(() => {});
       return fresh;
     })());
     return;

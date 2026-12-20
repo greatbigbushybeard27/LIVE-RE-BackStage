@@ -11,6 +11,8 @@ branch; data in Supabase (project "Regency Events App").
 | `index.html` | The app shell and most of the app code |
 | `*.js` (root) | Feature modules loaded at the end of `index.html` (dry hire, pay rates, QR labels, crew workflow, account approvals, …) |
 | `cloud-records.js` | Per-record cloud sync, loaded in the page head |
+| `quote-scan.js` | "Scan a quote" on New Event Job: reads a photo on the phone (free, no prices kept), fills the form, offers equipment matches |
+| `ocr/` | Free open-source reader (tesseract.js + English data), loaded only when a quote is scanned; see ocr/README.md |
 | `photo-storage.js` | Moves photos to Supabase Storage and resolves their links |
 | `sleek-ui.css` | Final styling layer (buttons, header icons) — loaded last |
 | `sw.js` | Service worker: offline cache and push notifications |
