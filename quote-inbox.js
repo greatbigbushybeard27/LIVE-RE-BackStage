@@ -5,6 +5,7 @@
  * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
 (function(){
   'use strict';
+  var VERSION = 5;
   var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
   var BUCKET = 'quote-inbox', rows = [], activeRow = null;
   var $ = function(id){ return document.getElementById(id); };
@@ -18,7 +19,7 @@
     return { token: token, hash: h };
   }
   function script(token){
-    return "// Backstage quote inbox. Runs in the quotes Gmail account.\n" +
+    return "// Backstage quote inbox, script version " + VERSION + ". Runs in the quotes Gmail account.\n" +
 "var URL = '" + FN_URL + "';\n" +
 "var TOKEN = '" + token + "';\n" +
 "function check() {\n" +
@@ -101,15 +102,28 @@
     openQuoteInbox(); refreshBadge();
   };
 
+  // If this page was opened a long time ago it may still be running an old copy of this file.
+  async function isStale(){
+    try {
+      var t = await (await fetch('quote-inbox.js?' + Date.now(), { cache: 'no-store' })).text();
+      var m = t.match(/var VERSION = (\d+);/);
+      return !!(m && parseInt(m[1], 10) > VERSION);
+    } catch (e) { return false; }
+  }
+
   window.openQuoteInboxSetup = async function(){
     if (!ok()) return;
+    if (await isStale()) {
+      openModal('<h2>⚙️ Update needed</h2><p>This copy of the app is out of date. Press the button, then open Quotes inbox → ⚙️ again.</p><button onclick="location.reload()">Update the app now</button>');
+      return;
+    }
     var r = await supabaseClient.rpc('backstage_inbox_status'); var st = r.data || { senders: [] };
     openModal('<h2>⚙️ Gmail link</h2>' +
       '<p class="small muted">1. Create a Gmail account just for quotes. 2. Make your quoting system send (or BCC) each quote to it. 3. Below, say who the quotes come from, then make the setup code and paste it into Google Apps Script in that account.</p>' +
       '<label>Allowed senders (one per line: an email or @domain). Quotes from anyone else are ignored.</label>' +
       '<textarea id="qiSenders" rows="3" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:9px;font:inherit">' + esc((st.senders || []).join('\n')) + '</textarea>' +
       '<button onclick="saveInboxSenders()">Save senders</button>' +
-      '<hr><p class="small">Link status: <b>' + (st.has_token ? 'a setup code has been made' : 'not set up yet') + '</b>' + (st.last_received ? ' · last quote ' + esc(new Date(st.last_received).toLocaleString('en-GB')) : '') + '</p>' +
+      '<p class="small muted">Setup tool version ' + VERSION + '</p><hr><p class="small">Link status: <b>' + (st.has_token ? 'a setup code has been made' : 'not set up yet') + '</b>' + (st.last_received ? ' · last quote ' + esc(new Date(st.last_received).toLocaleString('en-GB')) : '') + '</p>' +
       '<button onclick="makeInboxSetupCode()">' + (st.has_token ? 'Make a new setup code (old one stops working)' : 'Make setup code') + '</button><div id="qiCode"></div>');
   };
 
