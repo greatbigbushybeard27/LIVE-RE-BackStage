@@ -661,6 +661,8 @@
       if (f[2] && f[2] !== f[3]) ch.fields.push({ key: f[0], label: f[1], to: f[2], from: f[3] || '' });
     });
     var old = e.quoteLines;
+    var hasLines = Object.keys(e.sections || {}).some(function(k){ return (e.sections[k] || []).length; });
+    if (!Array.isArray(old) && !hasLines) old = [];   // an empty booking: every quote line counts as new
     if (!Array.isArray(old)) ch.note = 'This booking was made before updates were supported, so I do not have its earlier list of quote lines. Only the job name and dates can be compared.';
     else {
       var oldMap = {}, newMap = {};
