@@ -23,6 +23,7 @@
 "var TOKEN = '" + token + "';\n" +
 "function check() {\n" +
 "  var threads = GmailApp.search('has:attachment filename:pdf -label:Backstage-done newer_than:14d', 0, 20);\n" +
+"  Logger.log('emails to look at: ' + threads.length);\n" +
 "  var done = GmailApp.getUserLabelByName('Backstage-done') || GmailApp.createLabel('Backstage-done');\n" +
 "  threads.forEach(function (t) {\n" +
 "    var retry = false;\n" +
@@ -34,6 +35,7 @@
 "          payload: JSON.stringify({ token: TOKEN, from: m.getFrom(), subject: m.getSubject(), messageId: m.getId(), filename: n,\n" +
 "                                    pdfBase64: Utilities.base64Encode(a.getBytes()) }) });\n" +
 "        var c = r.getResponseCode();\n" +
+"        Logger.log(n + ' -> server said ' + c + ' ' + r.getContentText().slice(0, 100));\n" +
 "        if (c >= 500 || c === 401) retry = true;  // server trouble or wrong setup code: try again later\n" +
 "      });\n" +
 "    });\n" +
@@ -44,6 +46,11 @@
 "  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });\n" +
 "  ScriptApp.newTrigger('check').timeBased().everyMinutes(5).create();\n" +
 "  check();\n" +
+"}\n" +
+"// Run this if you want every email looked at again.\n" +
+"function reset() {\n" +
+"  var l = GmailApp.getUserLabelByName('Backstage-done');\n" +
+"  if (l) l.getThreads().forEach(function (t) { t.removeLabel(l); });\n" +
 "}\n";
   }
 
