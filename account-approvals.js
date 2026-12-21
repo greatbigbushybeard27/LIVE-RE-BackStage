@@ -52,7 +52,12 @@
     if(typeof supabaseClient==='undefined'||!supabaseClient){alert('Cloud is not available.');return;}
     const {data:s}=await supabaseClient.auth.getSession();
     if(!s?.session){alert('Please sign in to Backstage Cloud first.');return;}
-    openModal(`<h2>Account Approvals</h2><p class="muted">New cloud logins can't see any company data until you link them to a crew profile. Choose "Not approved" to remove someone's access.</p><div id="accountApprovalsList"></div>`);
+    openModal(`<h2>Account Approvals</h2><p class="muted">New cloud logins can't see any company data until you link them to a crew profile. Choose "Not approved" to remove someone's access.</p><div id="phoneAlertHint"></div><div id="accountApprovalsList"></div>`);
+    try{
+      const on=('Notification' in window)&&Notification.permission==='granted';
+      const h=document.getElementById('phoneAlertHint');
+      if(h&&!on)h.innerHTML='<div class="card" style="margin:8px 0;padding:12px"><b>🔔 Get a phone alert when someone signs up</b><div class="muted small" style="margin:4px 0 8px">Turn on notifications for this device and you will be told straight away, even when the app is closed.</div><button onclick="closeModal();openNotificationSettings()">Turn on phone alerts</button></div>';
+    }catch(_){}
     await load();
   };
   window.linkBackstageAccount=async function(authUserId,select){

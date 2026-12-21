@@ -21,7 +21,7 @@ branch; data in Supabase (project "Regency Events App").
 | `crew-heads/` | Crew avatar images |
 | `casual-induction.html` | Public part-time crew induction page |
 | `supabase/migrations/` | Database changes, in order |
-| `supabase/functions/` | Supabase Edge Functions (`hire-agreement`, `backstage-push`, `backstage-daily-briefing`) |
+| `supabase/functions/` | Supabase Edge Functions (`hire-agreement`, `backstage-push`, `backstage-daily-briefing`, `notify-new-signup`) |
 | `supabase/legacy-setup/` | Original setup SQL from before migrations were tracked (already applied) |
 
 ## Data and access

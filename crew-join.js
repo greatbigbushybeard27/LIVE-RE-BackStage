@@ -103,11 +103,23 @@
         }
         return;
       }
+      alertDirectors();
       var meta = (cloudSession.user && cloudSession.user.user_metadata) || {};
       showPending(meta.display_name || '');
       var mm = $('joinPendingMsg'); if (mm && manual) mm.textContent = 'Not approved yet.';
       schedule();
     } finally { checking = false; }
+  }
+  // Tell the directors' phones, once per account (the server also enforces once).
+  async function alertDirectors(){
+    try {
+      var uid = cloudSession && cloudSession.user && cloudSession.user.id; if (!uid) return;
+      var key = 'bs_signup_alert_' + uid;
+      if (localStorage.getItem(key)) return;
+      var r = await supabaseClient.functions.invoke('notify-new-signup', { body: {} });
+      if (!r.error) localStorage.setItem(key, '1');
+      else console.warn('Could not alert directors', r.error);
+    } catch (e) { console.warn('Could not alert directors', e); }
   }
   function schedule(){ if (pollTimer) clearTimeout(pollTimer); pollTimer = setTimeout(function(){ checkApproval(false); }, 10000); }
   window.checkJoinApproval = function(manual){ return checkApproval(!!manual); };
@@ -145,6 +157,17 @@
         setTimeout(function(){ checkApproval(false); checkWaiting(); }, 1800);
         if (alertTimer) clearInterval(alertTimer);
         alertTimer = setInterval(checkWaiting, 120000);
+        // Opened from the phone alert for a new sign-up
+        try {
+          if (new URLSearchParams(location.search).get('approvals') === '1') {
+            history.replaceState(null, '', location.pathname);
+            var n = 0, w = setInterval(function(){
+              n++;
+              if (typeof isDirector === 'function' && isDirector() && typeof cloudSession !== 'undefined' && cloudSession && typeof openAccountApprovals === 'function') { clearInterval(w); openAccountApprovals(); }
+              else if (n > 40) clearInterval(w);
+            }, 500);
+          }
+        } catch (e) {}
         // Opened from the QR code
         try {
           var q = new URLSearchParams(location.search);
