@@ -1,0 +1,155 @@
+/* Backstage Quotes inbox (directors only).
+ * Quote PDFs emailed to a dedicated Gmail account are forwarded by a small Google script to the
+ * quote-inbox edge function, which stores them privately. Here a director sees them, opens one
+ * (it is read on this phone by the quote scanner), and the booking is created after a check.
+ * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
+(function(){
+  'use strict';
+  var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
+  var BUCKET = 'quote-inbox', rows = [], activeRow = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function ok(){ return typeof supabaseClient !== 'undefined' && supabaseClient && typeof isDirector === 'function' && isDirector(); }
+
+  async function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return b.toString(16).padStart(2, '0'); }).join(''); }
+  async function makeToken(){
+    var raw = crypto.getRandomValues(new Uint8Array(32)); var token = await hex(raw);
+    var h = await hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
+    return { token: token, hash: h };
+  }
+  function script(token){
+    return "// Backstage quote inbox. Runs in the quotes Gmail account.\n" +
+"var URL = '" + FN_URL + "';\n" +
+"var TOKEN = '" + token + "';\n" +
+"function check() {\n" +
+"  var threads = GmailApp.search('has:attachment filename:pdf -label:Backstage-done newer_than:14d', 0, 20);\n" +
+"  var done = GmailApp.getUserLabelByName('Backstage-done') || GmailApp.createLabel('Backstage-done');\n" +
+"  threads.forEach(function (t) {\n" +
+"    var retry = false;\n" +
+"    t.getMessages().forEach(function (m) {\n" +
+"      m.getAttachments().forEach(function (a) {\n" +
+"        var n = a.getName();\n" +
+"        if (!/\\.pdf$/i.test(n) || a.getSize() > 9 * 1024 * 1024) return;\n" +
+"        var r = UrlFetchApp.fetch(URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,\n" +
+"          payload: JSON.stringify({ token: TOKEN, from: m.getFrom(), subject: m.getSubject(), messageId: m.getId(), filename: n,\n" +
+"                                    pdfBase64: Utilities.base64Encode(a.getBytes()) }) });\n" +
+"        if (r.getResponseCode() >= 500) retry = true;\n" +
+"      });\n" +
+"    });\n" +
+"    if (!retry) t.addLabel(done);\n" +
+"  });\n" +
+"}\n" +
+"function install() {\n" +
+"  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });\n" +
+"  ScriptApp.newTrigger('check').timeBased().everyMinutes(5).create();\n" +
+"  check();\n" +
+"}\n";
+  }
+
+  async function refreshBadge(){
+    if (!ok()) return;
+    try {
+      var r = await supabaseClient.rpc('backstage_inbox_status'); if (r.error || !r.data) return;
+      var n = r.data.waiting || 0, b = $('qiBadge');
+      if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+    } catch (e) {}
+  }
+
+  window.openQuoteInbox = async function(){
+    if (!ok()) { alert('Only directors can open the Quotes inbox.'); return; }
+    openModal('<h2>📥 Quotes inbox</h2><p class="muted">Quotes emailed to your quotes Gmail account appear here. Open one and it fills in a new booking for you to check.</p><div id="qiList" class="muted">Loading…</div><div style="margin-top:12px"><button class="secondary" onclick="openQuoteInboxSetup()">⚙️ Set up / change the Gmail link</button></div>');
+    var r = await supabaseClient.from('backstage_quote_inbox').select('*').eq('status', 'new').order('received_at', { ascending: false }).limit(50);
+    rows = r.data || [];
+    var el = $('qiList'); if (!el) return;
+    if (r.error) { el.textContent = 'Could not load: ' + r.error.message; return; }
+    if (!rows.length) { el.innerHTML = 'Nothing waiting. 🎉'; return; }
+    el.innerHTML = rows.map(function(q, i){
+      return '<div class="card" style="margin:8px 0;padding:12px"><b>' + esc(q.filename) + '</b><div class="small muted">From ' + esc(q.from_email) + ' · ' + esc(new Date(q.received_at).toLocaleString('en-GB')) + (q.subject ? '<br>' + esc(q.subject) : '') + '</div>' +
+        '<button style="margin-top:8px" onclick="openQuoteFromInbox(' + i + ')">Create booking from this</button> <button class="secondary" onclick="dismissInboxQuote(' + i + ')">Dismiss</button></div>';
+    }).join('');
+  };
+
+  window.openQuoteFromInbox = async function(i){
+    var q = rows[i]; if (!q) return;
+    var el = $('qiList'); if (el) el.insertAdjacentHTML('afterbegin', '<div class="small muted" id="qiBusy">Opening the quote…</div>');
+    var d = await supabaseClient.storage.from(BUCKET).download(q.storage_path);
+    if (d.error || !d.data) { alert('Could not open that quote: ' + (d.error && d.error.message || 'unknown error')); var b = $('qiBusy'); if (b) b.remove(); return; }
+    var file = new File([d.data], q.filename || 'quote.pdf', { type: 'application/pdf' });
+    activeRow = q;
+    closeModal(); newEventJob();
+    await window.BackstageQuoteScan.scanFiles([file]);
+  };
+
+  window.dismissInboxQuote = async function(i){
+    var q = rows[i]; if (!q) return;
+    if (!confirm('Dismiss this quote? It will leave the inbox.')) return;
+    var r = await supabaseClient.from('backstage_quote_inbox').update({ status: 'dismissed', handled_at: new Date().toISOString() }).eq('id', q.id);
+    if (r.error) { alert('Could not dismiss: ' + r.error.message); return; }
+    supabaseClient.storage.from(BUCKET).remove([q.storage_path]);
+    openQuoteInbox(); refreshBadge();
+  };
+
+  window.openQuoteInboxSetup = async function(){
+    if (!ok()) return;
+    var r = await supabaseClient.rpc('backstage_inbox_status'); var st = r.data || { senders: [] };
+    openModal('<h2>⚙️ Gmail link</h2>' +
+      '<p class="small muted">1. Create a Gmail account just for quotes. 2. Make your quoting system send (or BCC) each quote to it. 3. Below, say who the quotes come from, then make the setup code and paste it into Google Apps Script in that account.</p>' +
+      '<label>Allowed senders (one per line: an email or @domain). Quotes from anyone else are ignored.</label>' +
+      '<textarea id="qiSenders" rows="3" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:9px;font:inherit">' + esc((st.senders || []).join('\n')) + '</textarea>' +
+      '<button onclick="saveInboxSenders()">Save senders</button>' +
+      '<hr><p class="small">Link status: <b>' + (st.has_token ? 'a setup code has been made' : 'not set up yet') + '</b>' + (st.last_received ? ' · last quote ' + esc(new Date(st.last_received).toLocaleString('en-GB')) : '') + '</p>' +
+      '<button onclick="makeInboxSetupCode()">' + (st.has_token ? 'Make a new setup code (old one stops working)' : 'Make setup code') + '</button><div id="qiCode"></div>');
+  };
+
+  window.saveInboxSenders = async function(){
+    var list = ($('qiSenders').value || '').split(/[\n,;]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var r = await supabaseClient.rpc('backstage_inbox_set_senders', { p_senders: list });
+    alert(r.error ? 'Could not save: ' + r.error.message : 'Saved.');
+  };
+
+  window.makeInboxSetupCode = async function(){
+    var t = await makeToken();
+    var r = await supabaseClient.rpc('backstage_inbox_set_token', { p_hash: t.hash });
+    if (r.error) { alert('Could not make the code: ' + r.error.message); return; }
+    var code = script(t.token);
+    $('qiCode').innerHTML = '<p class="small"><b>Copy this now.</b> It is shown once and is not saved anywhere. In the quotes Gmail account open script.google.com, start a new project, delete what is there, paste this, press Save, choose <b>install</b> from the function list and press Run, then allow access.</p><textarea id="qiScript" rows="8" readonly style="width:100%;font:12px monospace"></textarea><button onclick="copyInboxScript()">Copy</button>';
+    $('qiScript').value = code;
+  };
+  window.copyInboxScript = function(){
+    var t = $('qiScript'); t.select();
+    try { navigator.clipboard.writeText(t.value).then(function(){ alert('Copied.'); }, function(){ document.execCommand('copy'); alert('Copied.'); }); } catch (e) { document.execCommand('copy'); alert('Copied.'); }
+  };
+
+  // Once the booking made from an inbox quote is created, mark it done.
+  function hook(){
+    if (typeof window.addEventJob !== 'function' || window.addEventJob.__qi) return;
+    var orig = window.addEventJob;
+    window.addEventJob = async function(){
+      var row = activeRow, before = (data.events || []).length;
+      var r = await orig.apply(this, arguments);
+      if (row && (data.events || []).length > before) {
+        activeRow = null;
+        var ev = data.events[data.events.length - 1];
+        try {
+          await supabaseClient.from('backstage_quote_inbox').update({ status: 'created', created_event_id: ev.id, handled_at: new Date().toISOString() }).eq('id', row.id);
+          supabaseClient.storage.from(BUCKET).remove([row.storage_path]);
+          refreshBadge();
+        } catch (e) { console.warn(e); }
+      }
+      return r;
+    };
+    window.addEventJob.__qi = true;
+  }
+
+  function start(){
+    hook();
+    var n = 0, t = setInterval(function(){
+      n++;
+      if (ok() && typeof cloudSession !== 'undefined' && cloudSession) {
+        clearInterval(t); var mb = $('menuQuoteInbox'); if (mb) mb.style.display = ''; refreshBadge(); setInterval(refreshBadge, 120000);
+        if (new URLSearchParams(location.search).get('inbox') === '1') { history.replaceState(null, '', location.pathname); openQuoteInbox(); }
+      } else if (n > 60) clearInterval(t);
+    }, 1000);
+  }
+  if (typeof window !== 'undefined') { window.BackstageQuoteInbox = { makeToken: makeToken, script: script }; start(); }
+})();

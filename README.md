@@ -15,6 +15,7 @@ branch; data in Supabase (project "Regency Events App").
 | `ocr/` | Free open-source reader (tesseract.js + English data), loaded only when a quote is scanned; see ocr/README.md |
 | `pdfjs/` | Free open-source PDF reader (pdf.js), loaded only when a PDF quote is chosen in the scanner; see pdfjs/README.md |
 | `app-tutorials.js` + `tutorials/` | Built-in how-to guides (video + written steps) shown on the App Tutorials page. Add a guide by adding one entry in `app-tutorials.js` and its video in `tutorials/` |
+| `quote-inbox.js` | Directors' Quotes inbox: quote PDFs emailed to a dedicated Gmail account (forwarded by a Google Apps Script to the `quote-inbox` function) wait here; opening one feeds it to the quote scanner. Also makes the setup code (only its hash is stored) |
 | `crew-join.js` | Joining as new crew: QR invite screen, name/email/password sign-up, "waiting for approval" screen, director banner. Approving (account-approvals.js) creates the crew profile |
 | `photo-storage.js` | Moves photos to Supabase Storage and resolves their links |
 | `sleek-ui.css` | Final styling layer (buttons, header icons) — loaded last |
@@ -22,7 +23,7 @@ branch; data in Supabase (project "Regency Events App").
 | `crew-heads/` | Crew avatar images |
 | `casual-induction.html` | Public part-time crew induction page |
 | `supabase/migrations/` | Database changes, in order |
-| `supabase/functions/` | Supabase Edge Functions (`hire-agreement`, `backstage-push`, `backstage-daily-briefing`, `notify-new-signup`) |
+| `supabase/functions/` | Supabase Edge Functions (`hire-agreement`, `backstage-push`, `backstage-daily-briefing`, `notify-new-signup`, `quote-inbox`) |
 | `supabase/legacy-setup/` | Original setup SQL from before migrations were tracked (already applied) |
 
 ## Data and access

@@ -662,7 +662,10 @@
     }
   }
 
-  api = { lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, readPdf: readPdf, groupPdfItems: groupPdfItems, GOOD: GOOD };
+  // Feed files in from elsewhere (e.g. the Quotes inbox) once New Event Job is open.
+  function scanFiles(files){ if (!$('qs_msg')) injectScanUI(); return onPick({ files: files, value: '' }); }
+
+  api = { scanFiles: scanFiles, lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, readPdf: readPdf, groupPdfItems: groupPdfItems, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') { window.BackstageQuoteScan = api; hook(); }
 })();
