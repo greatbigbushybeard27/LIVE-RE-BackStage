@@ -5,7 +5,7 @@
  * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
 (function(){
   'use strict';
-  var VERSION = 5;
+  var VERSION = 6;
   var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
   var BUCKET = 'quote-inbox', rows = [], activeRow = null;
   var $ = function(id){ return document.getElementById(id); };
@@ -18,8 +18,8 @@
     var h = await hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)));
     return { token: token, hash: h };
   }
-  function script(token){
-    return "// Backstage quote inbox, script version " + VERSION + ". Runs in the quotes Gmail account.\n" +
+  function script(token, id){
+    return "// Backstage quote inbox. Script version " + VERSION + ", setup code ID " + id + ". Runs in the quotes Gmail account.\n" +
 "var URL = '" + FN_URL + "';\n" +
 "var TOKEN = '" + token + "';\n" +
 "function check() {\n" +
@@ -123,7 +123,7 @@
       '<label>Allowed senders (one per line: an email or @domain). Quotes from anyone else are ignored.</label>' +
       '<textarea id="qiSenders" rows="3" style="width:100%;padding:11px;border:1px solid #d1d5db;border-radius:9px;font:inherit">' + esc((st.senders || []).join('\n')) + '</textarea>' +
       '<button onclick="saveInboxSenders()">Save senders</button>' +
-      '<p class="small muted">Setup tool version ' + VERSION + '</p><hr><p class="small">Link status: <b>' + (st.has_token ? 'a setup code has been made' : 'not set up yet') + '</b>' + (st.last_received ? ' · last quote ' + esc(new Date(st.last_received).toLocaleString('en-GB')) : '') + '</p>' +
+      '<p class="small muted">Setup tool version ' + VERSION + (st.code_id ? ' · active setup code ID <b>' + esc(st.code_id) + '</b>' : '') + '</p><hr><p class="small">Link status: <b>' + (st.has_token ? 'a setup code has been made' : 'not set up yet') + '</b>' + (st.last_received ? ' · last quote ' + esc(new Date(st.last_received).toLocaleString('en-GB')) : '') + '</p>' +
       '<button onclick="makeInboxSetupCode()">' + (st.has_token ? 'Make a new setup code (old one stops working)' : 'Make setup code') + '</button><div id="qiCode"></div>');
   };
 
@@ -137,13 +137,16 @@
     var t = await makeToken();
     var r = await supabaseClient.rpc('backstage_inbox_set_token', { p_hash: t.hash });
     if (r.error) { alert('Could not make the code: ' + r.error.message); return; }
-    var code = script(t.token);
-    $('qiCode').innerHTML = '<p class="small"><b>Copy this now.</b> It is shown once and is not saved anywhere. In the quotes Gmail account open script.google.com, start a new project, delete what is there, paste this, press Save, choose <b>install</b> from the function list and press Run, then allow access.</p><textarea id="qiScript" rows="8" readonly style="width:100%;font:12px monospace"></textarea><button onclick="copyInboxScript()">Copy</button>';
+    var id = t.hash.slice(0, 6), code = script(t.token, id);
+    $('qiCode').innerHTML = '<p class="small" style="font-size:15px"><b>Setup code ID: ' + id + '</b>. After you paste, the first line of the script must say <b>setup code ID ' + id + '</b>. If it does not, you pasted an old copy.</p><p class="small"><b>Copy this now.</b> It is shown once and is not saved anywhere. In the quotes Gmail account open script.google.com, start a new project, delete what is there, paste this, press Save, choose <b>install</b> from the function list and press Run, then allow access.</p><textarea id="qiScript" rows="8" readonly style="width:100%;font:12px monospace"></textarea><button onclick="copyInboxScript()">Copy</button>';
     $('qiScript').value = code;
   };
   window.copyInboxScript = function(){
-    var t = $('qiScript'); t.select();
-    try { navigator.clipboard.writeText(t.value).then(function(){ alert('Copied.'); }, function(){ document.execCommand('copy'); alert('Copied.'); }); } catch (e) { document.execCommand('copy'); alert('Copied.'); }
+    var t = $('qiScript'); t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
+    var ok1 = false; try { ok1 = document.execCommand('copy'); } catch (e) {}
+    if (ok1) { alert('Copied. Now paste it into Apps Script.'); return; }
+    try { navigator.clipboard.writeText(t.value).then(function(){ alert('Copied. Now paste it into Apps Script.'); }, function(){ alert('Your phone did not allow copying. The whole script is selected: press and hold the highlighted text and choose Copy.'); }); }
+    catch (e) { alert('Your phone did not allow copying. The whole script is selected: press and hold the highlighted text and choose Copy.'); }
   };
 
   // Once the booking made from an inbox quote is created, mark it done.
