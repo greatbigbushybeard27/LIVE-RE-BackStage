@@ -13,6 +13,7 @@ branch; data in Supabase (project "Regency Events App").
 | `cloud-records.js` | Per-record cloud sync, loaded in the page head |
 | `quote-scan.js` | "Scan a quote" on New Event Job: reads a photo on the phone (free, no prices kept), fills the form, offers equipment matches |
 | `ocr/` | Free open-source reader (tesseract.js + English data), loaded only when a quote is scanned; see ocr/README.md |
+| `pdfjs/` | Free open-source PDF reader (pdf.js), loaded only when a PDF quote is chosen in the scanner; see pdfjs/README.md |
 | `app-tutorials.js` + `tutorials/` | Built-in how-to guides (video + written steps) shown on the App Tutorials page. Add a guide by adding one entry in `app-tutorials.js` and its video in `tutorials/` |
 | `crew-join.js` | Joining as new crew: QR invite screen, name/email/password sign-up, "waiting for approval" screen, director banner. Approving (account-approvals.js) creates the crew profile |
 | `photo-storage.js` | Moves photos to Supabase Storage and resolves their links |

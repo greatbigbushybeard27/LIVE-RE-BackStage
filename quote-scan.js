@@ -81,13 +81,14 @@
   function parseQuote(raw, opts){
     var cont = !!(opts && opts.continuation);   // page 2, 3...: equipment lines only
     var all = String(raw || '').split(/\r?\n/).map(cleanLine).filter(Boolean);
-    var res = { quoteNo: '', customerName: '', address: [], eventName: '', eventDate: '', endDate: '', items: [], notes: [] };
+    var res = { quoteNo: '', customerName: '', address: [], eventName: '', eventDate: '', onsiteDate: '', endDate: '', items: [], notes: [], timeline: [] };
 
     var iAddr = all.findIndex(function(l){ return /^\W*ADDRESS\b/i.test(l); });
     var iEvt  = all.findIndex(function(l){ return /EVENT\s*DATE/i.test(l); });
     var iDesc = all.findIndex(function(l){ return /^\W*DESCRIPTION\b/i.test(l); });
-    // Everything from the bank details down is ignored completely.
-    var iEnd  = all.findIndex(function(l, i){ return i > Math.max(iDesc, 0) && /\baccount\s*(details|name|sort|number|no)\b|\bsort\s*code\b|\bbank\s*(details|name)\b|\biban\b|\bterms\s*(and|&)\s*conditions\b|^\W*(payment|terms)\b/i.test(l); });
+    // Items stop at the build timeline, the terms or the final total. Bank details are skipped line by line,
+    // because they are repeated at the foot of every page of a multi-page quote.
+    var iEnd  = all.findIndex(function(l, i){ return i > Math.max(iDesc, 0) && /^\W*(build\s*(and|&)\s*de.?rig|time\s*line|weather\b|thank\s*you|accepted\s*by|terms\b|payment\b)|^\W*total\b.*\d|\bterms\s*(and|&)\s*conditions\b/i.test(l); });
     if (iEnd < 0) iEnd = all.length;
 
     // Quote number (header only, before the ADDRESS block)
@@ -133,7 +134,11 @@
     for (var i = from; i < iEnd; i++) {
       var line = all[i].replace(/^[^A-Za-z0-9'"(£]+/, '').replace(/^[a-z]{1,3}\s+(?=[A-Z0-9])/, '').replace(/^\d{1,3}\s+(?=\d)/, '');
       if (alnumRatio(line) < 0.5 || line.replace(/[^A-Za-z]/g, '').length < 2) continue;
+      // headers repeated on later pages, subtotals, and the bank-details block (money is never read)
+      if (/^\W*DESCRIPTION\b/i.test(line) || /^\W*(sub\s*)?total\b|^\W*(deposit|balance|vat)\b/i.test(line) || /^\W*account\b|sort\s*code|\biban\b|\bbank\b/i.test(line)) { last = null; continue; }
       var sp = splitTrailingNumbers(line);
+      // a "quantity" with pence (e.g. a delivery charge worked out as a percentage of the total) is a charge, not equipment
+      if (sp.nums.length >= 2 && /\./.test(sp.nums[0].replace(/[£,]/g, ''))) { last = null; continue; }
       var qty = qtyFrom(sp.nums);
       // An equipment line ends with its quantity and rate (two or more numbers); anything else is a title or heading.
       if (sp.text.length > 0 && sp.nums.length >= 2) {
@@ -141,7 +146,7 @@
         last = { desc: sp.text, qty: qty || 1, qtyGuessed: !qty };
         res.items.push(last);
       } else if (!titleTaken && !res.eventName) {
-        res.eventName = tidyTitle(line);
+        res.eventName = tidyTitle(sp.nums.length === 1 && sp.text ? sp.text : line);   // a lone trailing number is the 0.00 amount column
         titleTaken = true;
         last = null;
       } else if (last && /^[a-z(]/.test(line)) {
@@ -152,6 +157,27 @@
     }
 
     if (cont) { res.last = last; return res; }
+
+    // Build / de-rig timeline: gives the onsite date (first build day) and the end date (last day), and is kept as a note.
+    var iTl = all.findIndex(function(l, k){ return k > Math.max(iDesc, 0) && /build\s*(and|&)\s*de.?rig|time\s*line/i.test(l); });
+    if (iTl >= 0) {
+      var tl = [], dts = [];
+      for (var k = iTl + 1; k < all.length && tl.length < 40; k++) {
+        var tlLine = all[k];
+        if (/^\W*(weather\b|thank\s*you|accepted\s*by|terms\b|total\b|account\b)/i.test(tlLine)) break;
+        if (alnumRatio(tlLine) < 0.5) continue;
+        var found = findDates(tlLine.slice(0, 40));
+        if (found.length) { dts = dts.concat(found); tl.push(tlLine.replace(/\s+/g, ' ').slice(0, 200)); }
+        else if (tl.length && /^[a-z(]/.test(tlLine)) tl[tl.length - 1] += ' ' + tlLine.replace(/\s+/g, ' ');   // wrapped line
+      }
+      dts = dts.filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+      if (dts.length) {
+        if (res.eventDate && dts[0] < res.eventDate) res.onsiteDate = dts[0];
+        var lastD = dts[dts.length - 1];
+        if (res.eventDate && lastD > res.eventDate) res.endDate = lastD;
+      }
+      res.timeline = tl;
+    }
 
     // Dates that look odd are flagged for the user to check
     var now = new Date(), y0 = now.getFullYear();
@@ -316,9 +342,59 @@
     api.lastSkew = skew;
     return Math.abs(skew) >= 0.5 ? rotateCanvas(c, skew) : c;
   }
+  /* ---- PDFs: read the text that is already in the file (exact), fall back to the photo reader for scanned PDFs ---- */
+  function isPdf(f){ return !!f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')); }
+  // pdf.js gives separate text pieces with positions; put the pieces on the same row back together, left to right.
+  function groupPdfItems(items){
+    var rows = [];
+    items.forEach(function(it){
+      if (!it || typeof it.str !== 'string' || !it.str.trim()) return;
+      var x = it.transform[4], y = it.transform[5], h = Math.abs(it.height || it.transform[3] || 10);
+      var row = null;
+      for (var i = 0; i < rows.length; i++) if (Math.abs(rows[i].y - y) <= Math.max(2.5, h * 0.4)) { row = rows[i]; break; }
+      if (!row) { row = { y: y, parts: [] }; rows.push(row); }
+      row.parts.push({ x: x, w: it.width || 0, h: h, s: it.str });
+    });
+    rows.sort(function(a, b){ return b.y - a.y; });
+    return rows.map(function(r){
+      r.parts.sort(function(a, b){ return a.x - b.x; });
+      var out = '', end = null;
+      r.parts.forEach(function(p){
+        if (end !== null) { var gap = p.x - end; out += gap > p.h * 0.15 ? (gap > p.h * 2 ? '   ' : ' ') : ''; }
+        out += p.s; end = p.x + p.w;
+      });
+      return out.replace(/\s+$/, '');
+    }).join('\n');
+  }
+  async function readPdf(file, onProgress){
+    onProgress && onProgress('Opening the PDF…', 0);
+    if (!window.pdfjsLib) await loadScript(abs('pdfjs/pdf.min.js?v=1'));
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = abs('pdfjs/pdf.worker.min.js?v=1');
+    var doc;
+    try { doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; }
+    catch (e) { throw new Error(e && e.name === 'PasswordException' ? 'That PDF is password protected.' : 'That PDF could not be opened.'); }
+    var n = Math.min(doc.numPages, 12), texts = [];
+    for (var i = 1; i <= n; i++) {
+      var page = await doc.getPage(i);
+      texts.push(groupPdfItems((await page.getTextContent()).items));
+      onProgress && onProgress('Reading the PDF…', i / n);
+    }
+    var text = texts.join('\n');
+    if (text.replace(/[^A-Za-z0-9]/g, '').length >= 60) { try { doc.destroy(); } catch (e) {} return text; }
+    // No real text in it: it is a picture of a page. Draw each page and read it like a photo.
+    var all = [];
+    for (var k = 1; k <= n; k++) {
+      var pg = await doc.getPage(k), vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      all.push(await readText(cv, function(t, f){ onProgress && onProgress('Page ' + k + ' of ' + n + ': ' + t, f); }));
+    }
+    try { doc.destroy(); } catch (e) {}
+    return all.join('\n');
+  }
   async function readText(file, onProgress){
     onProgress && onProgress('Opening the photo…', 0);
-    var canvas = await prepImage(file);
+    var canvas = (file && typeof file.getContext === 'function') ? file : await prepImage(file);
     if (!window.Tesseract) { onProgress && onProgress('Loading the reader (first time only)…', 0); await loadScript(abs('ocr/tesseract.min.js?v=1')); }
     var worker = await window.Tesseract.createWorker('eng', 1, {
       workerPath: abs('ocr/worker.min.js'), corePath: abs('ocr/core'), langPath: abs('ocr/lang'), gzip: true, cacheMethod: 'none',
@@ -362,6 +438,8 @@
     if (p.eventDate) {
       setField('e_date', p.eventDate); filled.push('event date');
       setField('e_end_date', p.endDate || p.eventDate);
+      if (p.onsiteDate && setField('e_onsite_date', p.onsiteDate)) { filled.push('onsite date'); $('e_onsite_date').classList.add('qs-check'); check.push('check the onsite date (taken from the first day of the build timeline)'); }
+      if (p.endDate) { $('e_end_date').classList.add('qs-check'); check.push('check the end date (taken from the last day of the build timeline)'); }
       var ey = +p.eventDate.slice(0, 4), y0 = new Date().getFullYear();
       if (ey < y0 - 1 || ey > y0 + 3) { $('e_date').classList.add('qs-check'); check.push('the event date looks unusual'); }
     }
@@ -379,9 +457,10 @@
     var notes = [];
     if (p.quoteNo) notes.push('Quote ' + p.quoteNo);
     if (p.address.length) notes.push('Customer address: ' + p.address.join(', '));
+    if (p.timeline && p.timeline.length) notes.push('Build timeline:\n' + p.timeline.join('\n'));
     if (notes.length) {
       var n = $('e_notes');
-      if (n) { var line = notes.join(' · '); n.value = (n.value ? n.value + '\n' : '') + line; n.classList.add('qs-filled'); filled.push('notes'); }
+      if (n) { var line = notes.slice(0, 2).join(' · ') + (notes.length > 2 ? '\n\n' + notes.slice(2).join('\n') : ''); n.value = (n.value ? n.value + '\n' : '') + line; n.classList.add('qs-filled'); filled.push('notes'); }
     }
     return { filled: filled, check: check };
   }
@@ -398,7 +477,7 @@
       if (more && scanned) { parsed = scanned; startAt = 0; }
       for (var fi = 0; fi < files.length; fi++) {
         var label = files.length > 1 ? 'Page ' + (fi + 1) + ' of ' + files.length + ': ' : '';
-        var text = await readText(files[fi], function(t, f){ prog(label + t, f); });
+        var text = isPdf(files[fi]) ? await readPdf(files[fi], function(t, f){ prog(label + t, f); }) : await readText(files[fi], function(t, f){ prog(label + t, f); });
         if (!parsed) { parsed = parseQuote(text); parsed._last = parsed.items[parsed.items.length - 1] || null; scanned = parsed; pages = 1; }
         else { addPage(parsed, text); pages++; }
       }
@@ -408,11 +487,11 @@
       var bits = [];
       if (more) bits.push('<b style="color:#9be0bf">Page added (' + pages + ' page' + (pages === 1 ? '' : 's') + ' so far).</b>');
       else if (r.filled.length) bits.push('<b style="color:#9be0bf">Filled in: ' + esc(r.filled.join(', ')) + '.</b>');
-      else bits.push('<b style="color:#f0c27b">I could not find booking details on that photo.</b> Try again with the whole page in view, flat, in good light.');
+      else bits.push('<b style="color:#f0c27b">I could not find booking details in that file.</b> For a photo, try again with the whole page in view, flat, in good light.');
       if (pending) bits.push(parsed.items.length + ' equipment line' + (parsed.items.length === 1 ? '' : 's') + ' found. After you create the job you can match them to your stock.');
       var warn = parsed.notes.concat(r.check.map(function(x){ return x.charAt(0).toUpperCase() + x.slice(1) + '.'; }));
       if (warn.length) bits.push('<span style="color:#f0c27b">' + esc(warn.join(' ')) + '</span>');
-      bits.push('<span class="muted">Please check everything below before creating the job. The photo was read on this phone and has not been saved or sent anywhere. No prices are used.</span>');
+      bits.push('<span class="muted">Please check everything below before creating the job. The photo or PDF was read on this phone and has not been saved or sent anywhere. No prices are used.</span>');
       msg.innerHTML = bits.join('<br>');
     } catch (e) {
       console.error('Quote scan failed', e);
@@ -426,9 +505,9 @@
     var h = body.querySelector('h2'); if (!h) return;
     h.insertAdjacentHTML('afterend',
       '<div class="qs-box" id="qs_box"><button type="button" class="secondary" id="qs_btn">📷 Scan a quote to fill this in</button>' +
-      '<input type="file" id="qs_file" accept="image/*" multiple style="display:none">' +
-      '<button type="button" class="secondary" id="qs_more" style="display:none;margin-left:6px">➕ Add another page</button><input type="file" id="qs_file2" accept="image/*" multiple style="display:none">' +
-      '<div class="qs-bar" id="qs_bar" style="display:none"><i></i></div><div class="qs-msg small" id="qs_msg">Take a photo of your quote, or choose it from your gallery. For a quote with several pages, choose all the pages together, or add the next page afterwards.</div></div>');
+      '<input type="file" id="qs_file" accept="image/*,application/pdf,.pdf" multiple style="display:none">' +
+      '<button type="button" class="secondary" id="qs_more" style="display:none;margin-left:6px">➕ Add another page</button><input type="file" id="qs_file2" accept="image/*,application/pdf,.pdf" multiple style="display:none">' +
+      '<div class="qs-bar" id="qs_bar" style="display:none"><i></i></div><div class="qs-msg small" id="qs_msg">Take a photo of your quote, or choose a photo or PDF from your phone. For a quote with several pages, choose all the pages together, or add the next page afterwards.</div></div>');
     $('qs_btn').onclick = function(){ $('qs_file').click(); };
     $('qs_file').onchange = function(){ onPick(this); };
     $('qs_more').onclick = function(){ $('qs_file2').click(); };
@@ -583,7 +662,7 @@
     }
   }
 
-  api = { lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, GOOD: GOOD };
+  api = { lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, readPdf: readPdf, groupPdfItems: groupPdfItems, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') { window.BackstageQuoteScan = api; hook(); }
 })();

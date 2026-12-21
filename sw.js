@@ -1,7 +1,7 @@
 /* Backstage PWA recovery worker.
  * Network-first while online, cached fallback offline, and scoped cache cleanup.
  */
-const CACHE_NAME = 'backstage-pwa-v41';
+const CACHE_NAME = 'backstage-pwa-v42';
 // Photos from the private regency-photos bucket. Files are named by content
 // hash and never change, so a cached copy is always right (and works offline).
 const PHOTO_CACHE = 'regency-photos-v1';
@@ -24,7 +24,7 @@ const CORE = [
   './account-approvals.js?v=2',
   './photo-storage.js?v=1',
   './cloud-records.js?v=2',
-  './quote-scan.js?v=3',
+  './quote-scan.js?v=4',
   './app-tutorials.js?v=3',
   './crew-join.js?v=3',
   './regency-label-logo.svg',
@@ -77,7 +77,7 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (url.origin === self.location.origin && /\/ocr\/(core|lang)\/|\/ocr\/(tesseract|worker)\.min\.js$/.test(url.pathname)) {
+  if (url.origin === self.location.origin && /\/ocr\/(core|lang)\/|\/ocr\/(tesseract|worker)\.min\.js$|\/pdfjs\/pdf(\.worker)?\.min\.js$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(OCR_CACHE);
       const hit = await cache.match(url.pathname);
