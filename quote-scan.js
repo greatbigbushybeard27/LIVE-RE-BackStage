@@ -568,8 +568,9 @@
         '</div>';
     });
     html += '<label class="multi-row" style="margin-top:12px"><input type="checkbox" id="qs_notes" style="width:22px;height:22px;margin:0"><span>Save any lines I leave out into the job notes</span></label>' +
+      '<div id="qs_result" class="small" style="margin-top:10px"></div>' +
       '<button style="margin-top:10px;width:100%" onclick="BackstageQuoteScan.applyEquipment()">Add the chosen equipment</button>' +
-      '<button class="secondary" style="margin-top:8px;width:100%" onclick="BackstageQuoteScan.skipEquipment()">Skip, I\'ll do it later</button><div id="qs_result" class="small" style="margin-top:8px"></div>';
+      '<button class="secondary" style="margin-top:8px;width:100%" onclick="BackstageQuoteScan.skipEquipment()">Skip, I\'ll do it later</button>';
     ctx = { eventId: eventId, rows: rows, stock: stock, quoteNo: quoteNo };
     openModal(html);
     rows.forEach(function(r, i){
@@ -583,6 +584,12 @@
     if (!ctx) return;
     var e = (data.events || []).find(function(z){ return z.id === ctx.eventId; }); if (!e) return;
     var added = [], problems = [], leftOut = [];
+    document.querySelectorAll('.qs-line').forEach(function(l){ l.style.borderColor = ''; l.style.boxShadow = ''; });
+    var bad = function(i, msg){
+      problems.push(msg);
+      var ln = ($('qs_pick_' + i) || {}).closest ? $('qs_pick_' + i).closest('.qs-line') : null;
+      if (ln) { ln.style.borderColor = '#f0c27b'; ln.style.boxShadow = '0 0 0 2px #f0c27b'; }
+    };
     ctx.rows.forEach(function(r, i){
       var sel = $('qs_pick_' + i); if (!sel) return;
       var pick = sel.value || '';
@@ -603,10 +610,10 @@
       }
       var k = pick.split('|')[0], id = pick.slice(k.length + 1);
       var s = ctx.stock.find(function(z){ return z.k === k && String(z.x.id) === id; });
-      if (!s) { problems.push(r.item.desc + ': that stock item could not be found.'); return; }
+      if (!s) { bad(i, r.item.desc + ': that stock item could not be found.'); return; }
       var free = freeNow(e, s.x);
-      if (qty > free) { problems.push(s.x.name + ': only ' + free + ' free for these dates, ' + qty + ' wanted. Not added.'); return; }
-      if (!allocateStock(s.x, e.id, qty, e.date || '', e.endDate || e.date || '')) { problems.push(s.x.name + ': could not be reserved. Not added.'); return; }
+      if (qty > free) { bad(i, s.x.name + ': only ' + free + ' free for these dates, ' + qty + ' wanted. Not added.'); return; }
+      if (!allocateStock(s.x, e.id, qty, e.date || '', e.endDate || e.date || '')) { bad(i, s.x.name + ': could not be reserved. Not added.'); return; }
       e.sections = e.sections || {}; e.sections[k] = e.sections[k] || [];
       e.sections[k].push({ name: s.x.name, qty: qty, notes: '', inventoryType: k, inventoryId: s.x.id, asset: s.x.asset || '', quoteDesc: r.item.desc });
       e.categoryStatuses = e.categoryStatuses || {}; e.categoryStatuses[k] = e.categoryStatuses[k] || 'Not Started';
@@ -626,12 +633,23 @@
     }
     var res = $('qs_result');
     if (problems.length) {
-      res.innerHTML = '<span style="color:#f0c27b">' + (added.length ? added.length + ' item(s) added. ' : '') + 'These were not added:<br>• ' + problems.map(esc).join('<br>• ') + '</span><br><span class="muted">Change the choices above and press the button again, or skip.</span>';
+      res.innerHTML = '<div style="padding:10px;border:1px solid #f0c27b;border-radius:10px;background:#2a2417"><b style="color:#f0c27b">' + (added.length ? added.length + ' line(s) were added, but ' : '') + problems.length + ' could not be added:</b><br>• ' + problems.map(esc).join('<br>• ') + '<br><span class="muted">The lines are outlined in amber above. Change the choice or the quantity and press the button again, or skip.</span></div>';
+      try { res.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
       return;
     }
     ctx = null;
     closeModal();
     try { viewEventJob(e.id); renderEvents(); renderCreate(); renderEquipment(); } catch (err) {}
+    toast(added.length ? '✅ ' + added.length + ' equipment line' + (added.length === 1 ? '' : 's') + ' added to “' + e.name + '”' : 'No equipment lines were added');
+  }
+  function toast(msg){
+    try {
+      var t = document.createElement('div');
+      t.textContent = msg;
+      t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:99999;padding:14px 16px;border-radius:12px;background:#166534;color:#fff;font-weight:600;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+      document.body.appendChild(t);
+      setTimeout(function(){ t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(function(){ t.remove(); }, 450); }, 3500);
+    } catch (err) {}
   }
   function skipEquipment(){
     var e = ctx && (data.events || []).find(function(z){ return z.id === ctx.eventId; });

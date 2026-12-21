@@ -5,7 +5,7 @@
  * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
 (function(){
   'use strict';
-  var VERSION = 9;
+  var VERSION = 10;
   var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
   var BUCKET = 'quote-inbox', rows = [], activeRow = null;
   var $ = function(id){ return document.getElementById(id); };
@@ -106,9 +106,9 @@
       if (!found.length) { out.textContent = 'No earlier quote matches that. If the quote email is older, it was cleared or never arrived.'; return; }
       out.innerHTML = found.map(function(x, i){
         var tag = x.status === 'created' ? 'Booking made' : 'Dismissed';
-        return '<div class="card" style="margin:8px 0;padding:10px"><b>' + (x.quote_no ? 'Quote ' + esc(x.quote_no) : esc(x.filename)) + '</b> <span class="small" style="color:#9be0bf">· ' + tag + '</span>' +
+        return '<div class="card" style="margin:8px 0;padding:10px"><div><b>' + (x.quote_no ? 'Quote ' + esc(x.quote_no) : esc(x.filename)) + '</b></div><div class="small" style="color:#9be0bf">' + tag + '</div>' +
           (x.customer ? '<div>🏢 ' + esc(x.customer) + '</div>' : '') + (x.event_date ? '<div>📅 Event ' + esc(dateText(x.event_date)) + '</div>' : '') +
-          '<button style="margin-top:6px" onclick="openQuoteFromInbox(' + i + ', true)">Open this quote</button> <button class="secondary" onclick="restoreInboxQuote(' + i + ')">Put back in inbox</button></div>';
+          '<div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openQuoteFromInbox(' + i + ', true)">Open this quote</button><button class="secondary" style="flex:1" onclick="restoreInboxQuote(' + i + ')">Put back in inbox</button></div></div>';
       }).join('');
     }, 250);
   };
@@ -129,7 +129,7 @@
       (q.customer ? '<div>🏢 ' + esc(q.customer) + '</div>' : '') +
       (q.event_date ? '<div>📅 Event ' + esc(dateText(q.event_date)) + '</div>' : '') +
       '<div class="small muted" style="margin-top:4px">Received ' + esc(new Date(q.received_at).toLocaleString('en-GB')) + ' · from ' + esc(q.from_email) + '<br>' + esc(q.filename) + '</div>' +
-      '<button style="margin-top:8px" onclick="openQuoteFromInbox(' + i + ')">' + (existing ? 'Open this quote' : 'Create booking from this') + '</button> <button class="secondary" onclick="dismissInboxQuote(' + i + ')">Dismiss</button></div>';
+      '<div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="openQuoteFromInbox(' + i + ')">' + (existing ? 'Open this quote' : 'Create booking') + '</button><button class="secondary" style="flex:0 0 auto" onclick="dismissInboxQuote(' + i + ')">Dismiss</button></div></div>';
   }
   function draw(){
     var el = $('qiList'); if (!el) return;
