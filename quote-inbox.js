@@ -22,25 +22,29 @@
 "var URL = '" + FN_URL + "';\n" +
 "var TOKEN = '" + token + "';\n" +
 "function check() {\n" +
-"  var threads = GmailApp.search('has:attachment filename:pdf -label:Backstage-done newer_than:14d', 0, 20);\n" +
-"  Logger.log('emails to look at: ' + threads.length);\n" +
 "  var done = GmailApp.getUserLabelByName('Backstage-done') || GmailApp.createLabel('Backstage-done');\n" +
+"  var threads = GmailApp.search('newer_than:14d', 0, 40);\n" +
+"  var looked = 0, sent = 0;\n" +
 "  threads.forEach(function (t) {\n" +
-"    var retry = false;\n" +
+"    if (t.getLabels().some(function (l) { return l.getName() === 'Backstage-done'; })) return;\n" +
+"    var retry = false, hadPdf = false;\n" +
 "    t.getMessages().forEach(function (m) {\n" +
 "      m.getAttachments().forEach(function (a) {\n" +
 "        var n = a.getName();\n" +
 "        if (!/\\.pdf$/i.test(n) || a.getSize() > 9 * 1024 * 1024) return;\n" +
+"        hadPdf = true; looked++;\n" +
 "        var r = UrlFetchApp.fetch(URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,\n" +
 "          payload: JSON.stringify({ token: TOKEN, from: m.getFrom(), subject: m.getSubject(), messageId: m.getId(), filename: n,\n" +
 "                                    pdfBase64: Utilities.base64Encode(a.getBytes()) }) });\n" +
 "        var c = r.getResponseCode();\n" +
+"        if (c === 200) sent++;\n" +
 "        Logger.log(n + ' -> server said ' + c + ' ' + r.getContentText().slice(0, 100));\n" +
 "        if (c >= 500 || c === 401) retry = true;  // server trouble or wrong setup code: try again later\n" +
 "      });\n" +
 "    });\n" +
-"    if (!retry) t.addLabel(done);\n" +
+"    if (hadPdf && !retry) t.addLabel(done);\n" +
 "  });\n" +
+"  Logger.log('recent emails: ' + threads.length + ', PDFs sent: ' + looked + ', accepted: ' + sent);\n" +
 "}\n" +
 "function install() {\n" +
 "  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });\n" +
