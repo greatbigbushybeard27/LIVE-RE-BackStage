@@ -519,7 +519,7 @@
   /* ------------------------------------------------------------------ *
    *  Equipment matching (after the job exists)
    * ------------------------------------------------------------------ */
-  var SECTIONS = [['marquee', 'Marquee'], ['furniture', 'Furniture & props'], ['power', 'Power'], ['portaloo', 'Portaloo'], ['paChillers', 'PA & chillers'], ['handling', 'Handling'], ['av', 'AV']];
+  var SECTIONS = [['marquee', 'Marquee Stock'], ['furniture', 'Furniture & Props'], ['power', 'Power & Distro'], ['portaloo', 'Portaloo'], ['paChillers', 'PA Caravans & Chillers'], ['handling', 'Handling Equipment'], ['av', 'AV Equipment']];
   function stockList(){
     var out = [];
     SECTIONS.forEach(function(sec){
@@ -534,11 +534,12 @@
     if (/\b(loo|loos|toilet|toilets|urinal|wc|portaloo|portaloos)\b/.test(d)) return 'portaloo';
     if (/chiller|fridge|freezer|cold room|caravan|\bpa\b|sound system/.test(d)) return 'paChillers';
     if (/forklift|telehandler|pallet|trolley|loader|handling/.test(d)) return 'handling';
+    if (/speaker|microphone|\bmic\b|projector|projection|\bscreen\b|\bav\b|\bdj\b|mixer|amplifier/.test(d)) return 'av';
     if (/generator|kva|distro|cable|power|light|uplight|\bled\b|strip|fluorescent|lamp|socket|diesel|fuel/.test(d)) return 'power';
     if (/chair|table|trestle|\bbar\b|stool|bench|sofa|barrier|carpet|furniture|prop\b/.test(d)) return 'furniture';
     return 'marquee';
   }
-  var FREE_SECTIONS = SECTIONS.filter(function(z){ return z[0] !== 'av'; });   // AV is tracked item by item, so no free-text lines there
+  var FREE_SECTIONS = SECTIONS;   // every booking section can take a line as written (vehicles are assigned on the job page, not as lines)
   var ctx = null;     // { eventId, rows:[{item, cands, options}], quoteNo }
   function freeNow(e, x){ try { return stockAvailable(x, e.date || '', e.id, e.endDate || e.date || ''); } catch (err) { return 0; } }
 
