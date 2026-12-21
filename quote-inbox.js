@@ -5,7 +5,7 @@
  * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
 (function(){
   'use strict';
-  var VERSION = 6;
+  var VERSION = 7;
   var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
   var BUCKET = 'quote-inbox', rows = [], activeRow = null;
   var $ = function(id){ return document.getElementById(id); };
@@ -149,8 +149,17 @@
     catch (e) { alert('Your phone did not allow copying. The whole script is selected: press and hold the highlighted text and choose Copy.'); }
   };
 
-  // Once the booking made from an inbox quote is created, mark it done.
+  async function markDone(row, ev){
+    try {
+      await supabaseClient.from('backstage_quote_inbox').update({ status: 'created', created_event_id: ev.id, handled_at: new Date().toISOString() }).eq('id', row.id);
+      supabaseClient.storage.from(BUCKET).remove([row.storage_path]);
+      refreshBadge();
+    } catch (e) { console.warn(e); }
+  }
+
+  // Once the booking made (or updated) from an inbox quote is saved, mark it done.
   function hook(){
+    if (window.BackstageQuoteScan) window.BackstageQuoteScan.onUpdated = function(ev){ if (activeRow) { var r = activeRow; activeRow = null; markDone(r, ev); } };
     if (typeof window.addEventJob !== 'function' || window.addEventJob.__qi) return;
     var orig = window.addEventJob;
     window.addEventJob = async function(){
@@ -159,11 +168,7 @@
       if (row && (data.events || []).length > before) {
         activeRow = null;
         var ev = data.events[data.events.length - 1];
-        try {
-          await supabaseClient.from('backstage_quote_inbox').update({ status: 'created', created_event_id: ev.id, handled_at: new Date().toISOString() }).eq('id', row.id);
-          supabaseClient.storage.from(BUCKET).remove([row.storage_path]);
-          refreshBadge();
-        } catch (e) { console.warn(e); }
+        markDone(row, ev);
       }
       return r;
     };

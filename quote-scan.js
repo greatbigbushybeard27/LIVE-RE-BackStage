@@ -418,7 +418,7 @@
   function styleOnce(){
     if ($('qs_style')) return;
     var st = document.createElement('style'); st.id = 'qs_style';
-    st.textContent = '.qs-box{margin:10px 0 16px;padding:12px;border:1px dashed #3f6a52;border-radius:12px;background:#14201a}' +
+    st.textContent = '.qs-dupe{margin:0 0 10px;padding:10px;border:1px solid #f0c27b;border-radius:10px;background:#2a2417}.qs-dupe button{margin:8px 0}.qs-box{margin:10px 0 16px;padding:12px;border:1px dashed #3f6a52;border-radius:12px;background:#14201a}' +
       '.qs-box button{width:100%}.qs-msg{margin-top:9px;font-size:.92em;line-height:1.4}.qs-bar{height:6px;border-radius:4px;background:#0c1511;margin-top:8px;overflow:hidden}.qs-bar i{display:block;height:100%;width:0;background:#4ade80;transition:width .2s}' +
       '.qs-filled{outline:2px solid #4ade80 !important;outline-offset:1px}.qs-check{outline:2px solid #f0c27b !important;outline-offset:1px}' +
       '.qs-line{padding:10px 0;border-top:1px solid #2a3b31}.qs-line b{color:#9be0bf}.qs-line select,.qs-line input{width:100%;margin-top:6px}.qs-line .qs-qty{width:6.5em;display:inline-block}';
@@ -482,15 +482,17 @@
         else { addPage(parsed, text); pages++; }
       }
       r = more ? { filled: [], check: [] } : fillForm(parsed);
-      pending = parsed.items.length ? { items: parsed.items, quoteNo: parsed.quoteNo } : null;
+      var dupe = (!more && parsed.quoteNo) ? findExisting(parsed.quoteNo) : null;
+      pending = (parsed.items.length || parsed.quoteNo) ? { items: parsed.items, quoteNo: parsed.quoteNo } : null;
       $('qs_more').style.display = 'inline-block';
       var bits = [];
       if (more) bits.push('<b style="color:#9be0bf">Page added (' + pages + ' page' + (pages === 1 ? '' : 's') + ' so far).</b>');
       else if (r.filled.length) bits.push('<b style="color:#9be0bf">Filled in: ' + esc(r.filled.join(', ')) + '.</b>');
       else bits.push('<b style="color:#f0c27b">I could not find booking details in that file.</b> For a photo, try again with the whole page in view, flat, in good light.');
-      if (pending) bits.push(parsed.items.length + ' equipment line' + (parsed.items.length === 1 ? '' : 's') + ' found. After you create the job you can match them to your stock.');
+      if (pending && parsed.items.length) bits.push(parsed.items.length + ' equipment line' + (parsed.items.length === 1 ? '' : 's') + ' found. After you create the job you can match them to your stock.');
       var warn = parsed.notes.concat(r.check.map(function(x){ return x.charAt(0).toUpperCase() + x.slice(1) + '.'; }));
       if (warn.length) bits.push('<span style="color:#f0c27b">' + esc(warn.join(' ')) + '</span>');
+      if (dupe) bits.unshift('<div class="qs-dupe"><b>Quote ' + esc(parsed.quoteNo) + ' is already booked as “' + esc(dupe.name) + '”.</b><br><button type="button" onclick="BackstageQuoteScan.startUpdate(\'' + esc(dupe.id) + '\')">🔄 Update that booking</button> <span class="small muted">or carry on below to create a separate booking.</span></div>');
       bits.push('<span class="muted">Please check everything below before creating the job. The photo or PDF was read on this phone and has not been saved or sent anywhere. No prices are used.</span>');
       msg.innerHTML = bits.join('<br>');
     } catch (e) {
@@ -540,12 +542,12 @@
   var ctx = null;     // { eventId, rows:[{item, cands, options}], quoteNo }
   function freeNow(e, x){ try { return stockAvailable(x, e.date || '', e.id, e.endDate || e.date || ''); } catch (err) { return 0; } }
 
-  function showEquipmentMatch(eventId, items, quoteNo){
+  function showEquipmentMatch(eventId, items, quoteNo, opts){
     var e = (data.events || []).find(function(z){ return z.id === eventId; }); if (!e || !items.length) return;
     styleOnce();
     var stock = stockList();
     var rows = items.map(function(it){ return { item: it, cands: candidates(it.desc, stock) }; });
-    var html = '<h2>Equipment from the quote</h2><p class="muted">The job “' + esc(e.name) + '” has been created. Below are the equipment lines on the quote. Pick the matching stock where there is one. Lines that are not in your stock yet are added to the booking exactly as written (with no stock reserved), so nothing on the quote is lost. Availability is checked for the event dates.</p>';
+    var html = '<h2>Equipment from the quote</h2><p class="muted">' + (opts && opts.update ? 'These lines are new on the updated quote for “' + esc(e.name) + '”.' : 'The job “' + esc(e.name) + '” has been created. Below are the equipment lines on the quote.') + ' Pick the matching stock where there is one. Lines that are not in your stock yet are added to the booking exactly as written (with no stock reserved), so nothing on the quote is lost. Availability is checked for the event dates.</p>';
     rows.forEach(function(r, i){
       var best = r.cands[0], pre = best && best.score >= GOOD;
       var seen = {};
@@ -590,7 +592,7 @@
       if (!pick) {      // not in stock yet: keep the line on the booking exactly as written
         var fk = ($('qs_sec_' + i) || {}).value || guessSection(r.item.desc);
         e.sections = e.sections || {}; e.sections[fk] = e.sections[fk] || [];
-        e.sections[fk].push({ name: r.item.desc, qty: qty, notes: 'From quote. Not matched to stock yet.', inventoryType: fk, inventoryId: '', asset: '', fromQuote: true });
+        e.sections[fk].push({ name: r.item.desc, qty: qty, notes: 'From quote. Not matched to stock yet.', inventoryType: fk, inventoryId: '', asset: '', fromQuote: true, quoteDesc: r.item.desc });
         e.categoryStatuses = e.categoryStatuses || {}; e.categoryStatuses[fk] = e.categoryStatuses[fk] || 'Not Started';
         added.push(qty + ' × ' + r.item.desc);
         r.done = true; sel.disabled = true;
@@ -606,7 +608,7 @@
       if (qty > free) { problems.push(s.x.name + ': only ' + free + ' free for these dates, ' + qty + ' wanted. Not added.'); return; }
       if (!allocateStock(s.x, e.id, qty, e.date || '', e.endDate || e.date || '')) { problems.push(s.x.name + ': could not be reserved. Not added.'); return; }
       e.sections = e.sections || {}; e.sections[k] = e.sections[k] || [];
-      e.sections[k].push({ name: s.x.name, qty: qty, notes: '', inventoryType: k, inventoryId: s.x.id, asset: s.x.asset || '' });
+      e.sections[k].push({ name: s.x.name, qty: qty, notes: '', inventoryType: k, inventoryId: s.x.id, asset: s.x.asset || '', quoteDesc: r.item.desc });
       e.categoryStatuses = e.categoryStatuses || {}; e.categoryStatuses[k] = e.categoryStatuses[k] || 'Not Started';
       added.push(qty + ' × ' + s.x.name);
       r.done = true; sel.value = ''; sel.disabled = true;      // never added twice if the button is pressed again
@@ -637,6 +639,129 @@
     if (e) { try { viewEventJob(e.id); } catch (err) {} }
   }
 
+
+  /* ------------------------------------------------------------------ *
+   *  Same quote number again: update the existing booking
+   * ------------------------------------------------------------------ */
+  var norm = function(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+  function findExisting(no){
+    no = String(no || '').trim(); if (!no) return null;
+    var re = new RegExp('(^|[\\s·])Quote\\s+' + no.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'i');
+    var evs = data.events || [];
+    return evs.find(function(e){ return String(e.quoteNo || '') === no; }) || evs.find(function(e){ return re.test(String(e.notes || '')); }) || null;
+  }
+  var upd = null;   // { eventId, parsed, changes }
+  function fmt(d){ if (!d) return '(none)'; var m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : d; }
+  function startUpdate(eventId){
+    var e = (data.events || []).find(function(z){ return z.id === eventId; }); var p = scanned;
+    if (!e || !p) { alert('Please scan the quote again.'); return; }
+    styleOnce();
+    var ch = { fields: [], qty: [], added: [], removed: [], note: '' };
+    [['name', 'Job name', p.eventName, e.name], ['date', 'Event date', p.eventDate, e.date], ['onsiteDate', 'Onsite date', p.onsiteDate, e.onsiteDate], ['endDate', 'End date', p.endDate, e.endDate]].forEach(function(f){
+      if (f[2] && f[2] !== f[3]) ch.fields.push({ key: f[0], label: f[1], to: f[2], from: f[3] || '' });
+    });
+    var old = e.quoteLines;
+    if (!Array.isArray(old)) ch.note = 'This booking was made before updates were supported, so I do not have its earlier list of quote lines. Only the job name and dates can be compared.';
+    else {
+      var oldMap = {}, newMap = {};
+      old.forEach(function(it){ oldMap[norm(it.desc)] = it; });
+      (p.items || []).forEach(function(it){ newMap[norm(it.desc)] = it; });
+      function lineFor(it){
+        var hit = null; Object.keys(e.sections || {}).forEach(function(k){ (e.sections[k] || []).forEach(function(l, i){ if (!hit && l.quoteDesc && norm(l.quoteDesc) === norm(it.desc)) hit = { k: k, i: i, line: l }; }); });
+        return hit;
+      }
+      (p.items || []).forEach(function(it){
+        var o = oldMap[norm(it.desc)];
+        if (!o) ch.added.push(it);
+        else if (Number(o.qty) !== Number(it.qty)) { var h = lineFor(it); if (h && Number(h.line.qty) !== Number(it.qty)) ch.qty.push({ it: it, from: h.line.qty, hit: h }); }
+      });
+      old.forEach(function(o){ if (!newMap[norm(o.desc)]) { var h = lineFor(o); if (h) ch.removed.push({ it: o, hit: h }); } });
+    }
+    upd = { eventId: eventId, parsed: p, ch: ch };
+    var html = '<h2>Update “' + esc(e.name) + '”</h2><p class="muted">Quote ' + esc(p.quoteNo) + ' has changed. Tick what you want to apply.</p>';
+    var any = false;
+    ch.fields.forEach(function(f, i){ any = true; html += '<label class="multi-row"><input type="checkbox" id="qu_f' + i + '" checked style="width:22px;height:22px;margin:0"><span><b>' + esc(f.label) + '</b>: ' + esc(f.key === 'name' ? (f.from || '(none)') : fmt(f.from)) + ' → <b>' + esc(f.key === 'name' ? f.to : fmt(f.to)) + '</b></span></label>'; });
+    ch.qty.forEach(function(c, i){ any = true; html += '<label class="multi-row"><input type="checkbox" id="qu_q' + i + '" checked style="width:22px;height:22px;margin:0"><span><b>' + esc(c.hit.line.name) + '</b>: quantity ' + esc(c.from) + ' → <b>' + esc(c.it.qty) + '</b></span></label>'; });
+    ch.added.forEach(function(it, i){ any = true; html += '<label class="multi-row"><input type="checkbox" id="qu_a' + i + '" checked style="width:22px;height:22px;margin:0"><span><b>New line:</b> ' + esc(it.qty) + ' × ' + esc(it.desc) + ' <span class="muted small">(you will match it to stock next)</span></span></label>'; });
+    ch.removed.forEach(function(c, i){ any = true; html += '<label class="multi-row"><input type="checkbox" id="qu_r' + i + '" style="width:22px;height:22px;margin:0"><span><b>Dropped from the quote:</b> ' + esc(c.hit.line.qty) + ' × ' + esc(c.hit.line.name) + ' <span class="muted small">(tick to remove it from the booking and release the stock)</span></span></label>'; });
+    if (ch.note) html += '<p class="small" style="color:#f0c27b">' + esc(ch.note) + '</p>';
+    if (!any) html += '<p>Nothing on the booking needs changing. It already matches this quote.</p>';
+    html += (any ? '<button style="margin-top:10px;width:100%" onclick="BackstageQuoteScan.applyUpdate()">Apply the ticked changes</button>' : '') + '<button class="secondary" style="margin-top:8px;width:100%" onclick="BackstageQuoteScan.cancelUpdate()">' + (any ? 'Cancel' : 'Close') + '</button><div id="qu_result" class="small" style="margin-top:8px"></div>';
+    openModal(html);
+  }
+  function cancelUpdate(){ upd = null; closeModal(); }
+  function applyUpdate(){
+    if (!upd) return;
+    var e = (data.events || []).find(function(z){ return z.id === upd.eventId; }); if (!e) return;
+    var ch = upd.ch, p = upd.parsed, done = [], warn = [];
+    var on = function(id){ var el = $(id); return !!(el && el.checked); };
+    // 1. name and dates
+    var dateChanged = false;
+    ch.fields.forEach(function(f, i){
+      if (!on('qu_f' + i)) return;
+      e[f.key] = f.to; done.push(f.label + ' → ' + (f.key === 'name' ? f.to : fmt(f.to)));
+      if (f.key === 'date' || f.key === 'endDate') dateChanged = true;
+    });
+    if (e.endDate && e.date && e.endDate < e.date) e.endDate = e.date;
+    if (dateChanged) {
+      // keep the stock reservations on the same dates as the booking
+      Object.keys(e.sections || {}).forEach(function(k){ (e.sections[k] || []).forEach(function(l){
+        if (!l.inventoryId) return;
+        var inv = null; try { inv = inventoryForEventLine(l); } catch (err) {}
+        var a = inv && (inv.allocations || []).find(function(z){ return String(z.jobId) === String(e.id); }); if (!a) return;
+        var free = 0; try { free = stockAvailable(inv, e.date || '', e.id, e.endDate || e.date || ''); } catch (err) {}
+        if (free < Number(a.qty || 0)) warn.push(l.name + ': only ' + free + ' free for the new dates but ' + a.qty + ' are booked. Please check.');
+        a.date = e.date || ''; a.endDate = e.endDate || e.date || '';
+      }); });
+    }
+    var j = (data.jobs || []).find(function(z){ return z.id === e.avJobId; });
+    if (j) { j.name = e.name; j.date = e.date; j.onsiteDate = e.onsiteDate; j.endDate = e.endDate; }
+    // 2. quantity changes (same rules as editing a quantity on the booking)
+    ch.qty.forEach(function(c, i){
+      if (!on('qu_q' + i)) return;
+      var l = c.hit.line, newQty = Math.max(1, Math.floor(Number(c.it.qty) || 1)), oldQty = Math.max(1, Number(l.qty) || 1);
+      if (l.inventoryId) {
+        var inv = null; try { inv = inventoryForEventLine(l); } catch (err) {}
+        if (inv) {
+          if (newQty > oldQty) {
+            var add = newQty - oldQty, avail = 0; try { avail = stockAvailable(inv, e.date || '', e.id, e.endDate || e.date || ''); } catch (err) {}
+            if (avail < add || !allocateStock(inv, e.id, add, e.date || '', e.endDate || e.date || '')) { warn.push(l.name + ': only ' + avail + ' more available, so the quantity stays at ' + oldQty + '.'); return; }
+          } else releaseStock(inv, e.id, oldQty - newQty);
+        }
+      }
+      l.qty = newQty; if (l.allocatedQty != null) l.allocatedQty = Math.min(newQty, Number(l.allocatedQty) || 0);
+      l.shortageQty = Math.max(0, newQty - (Number(l.allocatedQty) || 0));
+      done.push(l.name + ' quantity ' + oldQty + ' → ' + newQty);
+    });
+    // 3. removals (highest position first so the others stay put)
+    ch.removed.map(function(c, i){ return { c: c, i: i }; }).filter(function(x){ return on('qu_r' + x.i); })
+      .sort(function(a, b){ return b.c.hit.i - a.c.hit.i; }).forEach(function(x){
+        var h = x.c.hit, l = h.line, arr = e.sections[h.k]; var at = arr.indexOf(l); if (at < 0) return;
+        if (l.inventoryId) { var inv = null; try { inv = inventoryForEventLine(l); } catch (err) {} if (inv) releaseStock(inv, e.id, l.allocatedQty != null ? Number(l.allocatedQty) : (Number(l.qty) || 1)); }
+        arr.splice(at, 1); if (!arr.length && e.categoryStatuses) delete e.categoryStatuses[h.k];
+        done.push('Removed ' + l.name);
+      });
+    // 4. remember the new quote, and leave a note
+    var added = ch.added.filter(function(it, i){ return on('qu_a' + i); });
+    var ignoredAdds = ch.added.filter(function(it, i){ return !on('qu_a' + i); });
+    e.quoteNo = p.quoteNo || e.quoteNo;
+    var keep = (Array.isArray(e.quoteLines) ? e.quoteLines : []).filter(function(o){ return !(p.items || []).some(function(it){ return norm(it.desc) === norm(o.desc); }); });
+    e.quoteLines = (p.items || []).filter(function(it){ return ignoredAdds.indexOf(it) < 0; }).map(function(it){ return { desc: it.desc, qty: it.qty }; });
+    if (done.length || added.length) {
+      var d = new Date().toLocaleDateString('en-GB');
+      e.notes = (e.notes ? e.notes + '\n\n' : '') + 'Updated from quote ' + (p.quoteNo || '') + ' on ' + d + ': ' + (done.concat(added.map(function(it){ return 'new line ' + it.qty + ' × ' + it.desc; })).join('; '));
+    }
+    try { refreshEventOverallStatus(e); } catch (err) {}
+    try { save(); } catch (err) {}
+    try { if (typeof googleAccessToken !== 'undefined' && googleAccessToken && typeof syncGoogleEvent === 'function') syncGoogleEvent(e); } catch (err) {}
+    upd = null;
+    try { if (typeof api.onUpdated === 'function') api.onUpdated(e); } catch (err) { console.warn(err); }
+    if (warn.length) { alert('Updated, but please check:\n\n' + warn.join('\n')); }
+    closeModal();
+    try { viewEventJob(e.id); renderEvents(); renderCreate(); renderEquipment(); } catch (err) {}
+    if (added.length) setTimeout(function(){ try { showEquipmentMatch(e.id, added, p.quoteNo, { update: true }); } catch (err) { console.error(err); } }, 250);
+  }
+
   /* ------------------------------------------------------------------ *
    *  Hook into the app
    * ------------------------------------------------------------------ */
@@ -651,10 +776,11 @@
       window.addEventJob = async function(){
         var before = (data.events || []).length, grab = pending;
         var r = await origAdd.apply(this, arguments);
-        if (grab && grab.items.length && (data.events || []).length > before) {
+        if (grab && (data.events || []).length > before) {
           var ev = data.events[data.events.length - 1];
           pending = null;
-          setTimeout(function(){ try { showEquipmentMatch(ev.id, grab.items, grab.quoteNo); } catch (e) { console.error(e); } }, 200);
+          if (grab.quoteNo) { ev.quoteNo = grab.quoteNo; ev.quoteLines = grab.items.map(function(it){ return { desc: it.desc, qty: it.qty }; }); try { save(); } catch (e) {} }
+          if (grab.items.length) setTimeout(function(){ try { showEquipmentMatch(ev.id, grab.items, grab.quoteNo); } catch (e) { console.error(e); } }, 200);
         }
         return r;
       };
@@ -665,7 +791,7 @@
   // Feed files in from elsewhere (e.g. the Quotes inbox) once New Event Job is open.
   function scanFiles(files){ if (!$('qs_msg')) injectScanUI(); return onPick({ files: files, value: '' }); }
 
-  api = { scanFiles: scanFiles, lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, readPdf: readPdf, groupPdfItems: groupPdfItems, GOOD: GOOD };
+  api = { _setScanned: function(p){ scanned = p; }, startUpdate: startUpdate, applyUpdate: applyUpdate, cancelUpdate: cancelUpdate, findExisting: findExisting, scanFiles: scanFiles, lastSkew: 0, _prep: prepImage, parseQuote: parseQuote, addPage: addPage, findDates: findDates, candidates: candidates, tokens: tokens, score: score, looksLikeOrganisation: looksLikeOrganisation, applyEquipment: applyEquipment, skipEquipment: skipEquipment, showEquipmentMatch: showEquipmentMatch, readText: readText, readPdf: readPdf, groupPdfItems: groupPdfItems, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') { window.BackstageQuoteScan = api; hook(); }
 })();
