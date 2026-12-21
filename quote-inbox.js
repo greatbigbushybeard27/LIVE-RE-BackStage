@@ -5,7 +5,7 @@
  * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
 (function(){
   'use strict';
-  var VERSION = 7;
+  var VERSION = 8;
   var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
   var BUCKET = 'quote-inbox', rows = [], activeRow = null;
   var $ = function(id){ return document.getElementById(id); };
@@ -76,11 +76,51 @@
     var el = $('qiList'); if (!el) return;
     if (r.error) { el.textContent = 'Could not load: ' + r.error.message; return; }
     if (!rows.length) { el.innerHTML = 'Nothing waiting. 🎉'; return; }
-    el.innerHTML = rows.map(function(q, i){
-      return '<div class="card" style="margin:8px 0;padding:12px"><b>' + esc(q.filename) + '</b><div class="small muted">From ' + esc(q.from_email) + ' · ' + esc(new Date(q.received_at).toLocaleString('en-GB')) + (q.subject ? '<br>' + esc(q.subject) : '') + '</div>' +
-        '<button style="margin-top:8px" onclick="openQuoteFromInbox(' + i + ')">Create booking from this</button> <button class="secondary" onclick="dismissInboxQuote(' + i + ')">Dismiss</button></div>';
-    }).join('');
+    draw();
+    readDetails();
   };
+
+  function dateText(d){ var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return d || ''; return parseInt(m[3], 10) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m[2], 10) - 1] + ' ' + m[1]; }
+
+  function card(q, i){
+    var QS = window.BackstageQuoteScan, known = q.details_read || q.quote_no || q.customer;
+    var existing = (QS && q.quote_no && QS.findExisting) ? QS.findExisting(q.quote_no) : null;
+    var title = q.quote_no ? 'Quote ' + esc(q.quote_no) : (known ? esc(q.filename) : 'Reading the quote…');
+    return '<div class="card" style="margin:8px 0;padding:12px"><div style="font-size:1.1em"><b>' + title + '</b>' + (existing ? ' <span class="small" style="color:#f0c27b">· already booked, will offer to update</span>' : '') + '</div>' +
+      (q.customer ? '<div>🏢 ' + esc(q.customer) + '</div>' : '') +
+      (q.event_date ? '<div>📅 Event ' + esc(dateText(q.event_date)) + '</div>' : '') +
+      '<div class="small muted" style="margin-top:4px">Received ' + esc(new Date(q.received_at).toLocaleString('en-GB')) + ' · from ' + esc(q.from_email) + '<br>' + esc(q.filename) + '</div>' +
+      '<button style="margin-top:8px" onclick="openQuoteFromInbox(' + i + ')">' + (existing ? 'Open this quote' : 'Create booking from this') + '</button> <button class="secondary" onclick="dismissInboxQuote(' + i + ')">Dismiss</button></div>';
+  }
+  function draw(){
+    var el = $('qiList'); if (!el) return;
+    el.innerHTML = rows.map(card).join('');
+  }
+
+  // Read each new quote once on this phone; save the quote number, organisation and event date for everyone.
+  var reading = false;
+  async function readDetails(){
+    if (reading) return; reading = true;
+    try {
+      var QS = window.BackstageQuoteScan; if (!QS || !QS.readPdf || !QS.parseQuote) return;
+      for (var n = 0; n < rows.length; n++) {
+        var q = rows[n]; if (q.details_read) continue;
+        var got = { quote_no: null, customer: null, event_date: null };
+        try {
+          var d = await supabaseClient.storage.from(BUCKET).download(q.storage_path);
+          if (d.error || !d.data) continue;
+          var text = await QS.readPdf(new File([d.data], q.filename || 'quote.pdf', { type: 'application/pdf' }), function(){});
+          var p = QS.parseQuote(text);
+          got = { quote_no: p.quoteNo || null, customer: p.customerName || null, event_date: p.eventDate || null };
+        } catch (e) { console.warn('Could not read quote details', e); }
+        var u = await supabaseClient.from('backstage_quote_inbox').update({ quote_no: got.quote_no, customer: got.customer, event_date: got.event_date, details_read: true }).eq('id', q.id);
+        if (!u.error) { q.quote_no = got.quote_no; q.customer = got.customer; q.event_date = got.event_date; q.details_read = true; }
+        else { q.details_read = true; }
+        draw();
+      }
+    } finally { reading = false; }
+  }
+
 
   window.openQuoteFromInbox = async function(i){
     var q = rows[i]; if (!q) return;
