@@ -5,7 +5,7 @@
  * The secret for the Gmail script is made here, in the browser; only its hash is saved. */
 (function(){
   'use strict';
-  var VERSION = 8;
+  var VERSION = 9;
   var FN_URL = 'https://ocavwsnobededtjtyrxu.supabase.co/functions/v1/quote-inbox';
   var BUCKET = 'quote-inbox', rows = [], activeRow = null;
   var $ = function(id){ return document.getElementById(id); };
@@ -70,7 +70,7 @@
 
   window.openQuoteInbox = async function(){
     if (!ok()) { alert('Only directors can open the Quotes inbox.'); return; }
-    openModal('<h2>📥 Quotes inbox</h2><p class="muted">Quotes emailed to your quotes Gmail account appear here. Open one and it fills in a new booking for you to check.</p><div id="qiList" class="muted">Loading…</div><div style="margin-top:12px"><button class="secondary" onclick="openQuoteInboxSetup()">⚙️ Set up / change the Gmail link</button></div>');
+    openModal('<h2>📥 Quotes inbox</h2><p class="muted">Quotes emailed to your quotes Gmail account appear here. Open one and it fills in a new booking for you to check.</p><div id="qiList" class="muted">Loading…</div><div style="margin-top:14px"><b>🔎 Find an earlier quote</b><input id="qiSearch" type="search" placeholder="Quote number, organisation or file name" oninput="searchQuoteInbox()"><div id="qiFound" class="muted small"></div></div><div style="margin-top:12px"><button class="secondary" onclick="openQuoteInboxSetup()">⚙️ Set up / change the Gmail link</button></div>');
     var r = await supabaseClient.from('backstage_quote_inbox').select('*').eq('status', 'new').order('received_at', { ascending: false }).limit(50);
     rows = r.data || [];
     var el = $('qiList'); if (!el) return;
@@ -78,6 +78,45 @@
     if (!rows.length) { el.innerHTML = 'Nothing waiting. 🎉'; return; }
     draw();
     readDetails();
+    purgeOld();
+  };
+
+  // Quotes that have been handled stay findable for 60 days, then they are cleared.
+  async function purgeOld(){
+    try {
+      var cut = new Date(Date.now() - 60 * 864e5).toISOString();
+      var r = await supabaseClient.from('backstage_quote_inbox').select('id,storage_path').neq('status', 'new').lt('handled_at', cut).limit(50);
+      if (r.error || !r.data || !r.data.length) return;
+      await supabaseClient.storage.from(BUCKET).remove(r.data.map(function(x){ return x.storage_path; }));
+      await supabaseClient.from('backstage_quote_inbox').delete().in('id', r.data.map(function(x){ return x.id; }));
+    } catch (e) { console.warn(e); }
+  }
+
+  var found = [], searchTimer = null;
+  window.searchQuoteInbox = function(){
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async function(){
+      var box = $('qiSearch'), out = $('qiFound'); if (!box || !out) return;
+      var term = box.value.trim().toLowerCase();
+      if (term.length < 2) { found = []; out.textContent = ''; return; }
+      out.textContent = 'Searching…';
+      var r = await supabaseClient.from('backstage_quote_inbox').select('*').neq('status', 'new').order('received_at', { ascending: false }).limit(200);
+      if (r.error) { out.textContent = 'Could not search: ' + r.error.message; return; }
+      found = (r.data || []).filter(function(x){ return [x.quote_no, x.customer, x.filename, x.subject, x.from_email].join(' ').toLowerCase().indexOf(term) >= 0; });
+      if (!found.length) { out.textContent = 'No earlier quote matches that. If the quote email is older, it was cleared or never arrived.'; return; }
+      out.innerHTML = found.map(function(x, i){
+        var tag = x.status === 'created' ? 'Booking made' : 'Dismissed';
+        return '<div class="card" style="margin:8px 0;padding:10px"><b>' + (x.quote_no ? 'Quote ' + esc(x.quote_no) : esc(x.filename)) + '</b> <span class="small" style="color:#9be0bf">· ' + tag + '</span>' +
+          (x.customer ? '<div>🏢 ' + esc(x.customer) + '</div>' : '') + (x.event_date ? '<div>📅 Event ' + esc(dateText(x.event_date)) + '</div>' : '') +
+          '<button style="margin-top:6px" onclick="openQuoteFromInbox(' + i + ', true)">Open this quote</button> <button class="secondary" onclick="restoreInboxQuote(' + i + ')">Put back in inbox</button></div>';
+      }).join('');
+    }, 250);
+  };
+  window.restoreInboxQuote = async function(i){
+    var x = found[i]; if (!x) return;
+    var r = await supabaseClient.from('backstage_quote_inbox').update({ status: 'new', handled_at: null }).eq('id', x.id);
+    if (r.error) { alert('Could not put it back: ' + r.error.message); return; }
+    openQuoteInbox(); refreshBadge();
   };
 
   function dateText(d){ var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return d || ''; return parseInt(m[3], 10) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m[2], 10) - 1] + ' ' + m[1]; }
@@ -122,11 +161,11 @@
   }
 
 
-  window.openQuoteFromInbox = async function(i){
-    var q = rows[i]; if (!q) return;
-    var el = $('qiList'); if (el) el.insertAdjacentHTML('afterbegin', '<div class="small muted" id="qiBusy">Opening the quote…</div>');
+  window.openQuoteFromInbox = async function(i, fromFound){
+    var q = (fromFound ? found : rows)[i]; if (!q) return;
+    var el = $(fromFound ? 'qiFound' : 'qiList'); if (el) el.insertAdjacentHTML('afterbegin', '<div class="small muted" id="qiBusy">Opening the quote…</div>');
     var d = await supabaseClient.storage.from(BUCKET).download(q.storage_path);
-    if (d.error || !d.data) { alert('Could not open that quote: ' + (d.error && d.error.message || 'unknown error')); var b = $('qiBusy'); if (b) b.remove(); return; }
+    if (d.error || !d.data) { alert('That quote file is no longer stored (quotes handled before today, and quotes older than 60 days, are cleared). It can be sent again from the quotes email.'); var b = $('qiBusy'); if (b) b.remove(); return; }
     var file = new File([d.data], q.filename || 'quote.pdf', { type: 'application/pdf' });
     activeRow = q;
     closeModal(); newEventJob();
@@ -135,10 +174,9 @@
 
   window.dismissInboxQuote = async function(i){
     var q = rows[i]; if (!q) return;
-    if (!confirm('Dismiss this quote? It will leave the inbox.')) return;
+    if (!confirm('Dismiss this quote? It leaves the inbox, and you can still find it again with Find a quote.')) return;
     var r = await supabaseClient.from('backstage_quote_inbox').update({ status: 'dismissed', handled_at: new Date().toISOString() }).eq('id', q.id);
     if (r.error) { alert('Could not dismiss: ' + r.error.message); return; }
-    supabaseClient.storage.from(BUCKET).remove([q.storage_path]);
     openQuoteInbox(); refreshBadge();
   };
 
@@ -192,7 +230,6 @@
   async function markDone(row, ev){
     try {
       await supabaseClient.from('backstage_quote_inbox').update({ status: 'created', created_event_id: ev.id, handled_at: new Date().toISOString() }).eq('id', row.id);
-      supabaseClient.storage.from(BUCKET).remove([row.storage_path]);
       refreshBadge();
     } catch (e) { console.warn(e); }
   }
