@@ -33,7 +33,8 @@
 "        var r = UrlFetchApp.fetch(URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,\n" +
 "          payload: JSON.stringify({ token: TOKEN, from: m.getFrom(), subject: m.getSubject(), messageId: m.getId(), filename: n,\n" +
 "                                    pdfBase64: Utilities.base64Encode(a.getBytes()) }) });\n" +
-"        if (r.getResponseCode() >= 500) retry = true;\n" +
+"        var c = r.getResponseCode();\n" +
+"        if (c >= 500 || c === 401) retry = true;  // server trouble or wrong setup code: try again later\n" +
 "      });\n" +
 "    });\n" +
 "    if (!retry) t.addLabel(done);\n" +
