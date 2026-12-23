@@ -1,0 +1,155 @@
+1
+00:00:01,000 --> 00:00:01,233
+Hi,
+
+2
+00:00:01,283 --> 00:00:02,176
+I'm Craig,
+
+3
+00:00:02,226 --> 00:00:05,950
+and welcome to Regency Events Backstage.
+
+4
+00:00:07,000 --> 00:00:08,960
+Your account is waiting to be approved by
+
+5
+00:00:09,010 --> 00:00:09,499
+a director.
+
+6
+00:00:09,549 --> 00:00:10,234
+While you wait,
+
+7
+00:00:10,284 --> 00:00:11,950
+here's what the app can do for you.
+
+8
+00:00:13,000 --> 00:00:14,055
+Every event is a job.
+
+9
+00:00:14,105 --> 00:00:15,213
+You can see the dates,
+
+10
+00:00:15,263 --> 00:00:15,950
+who's working,
+
+11
+00:00:16,000 --> 00:00:17,266
+which vehicles are going,
+
+12
+00:00:17,316 --> 00:00:19,266
+and the full build sheet of everything
+
+13
+00:00:19,316 --> 00:00:19,950
+we're taking.
+
+14
+00:00:21,000 --> 00:00:22,682
+All our kit is in one place,
+
+15
+00:00:22,732 --> 00:00:23,424
+with photos,
+
+16
+00:00:23,474 --> 00:00:24,971
+quantities and QR labels,
+
+17
+00:00:25,021 --> 00:00:26,950
+so we know exactly what we have.
+
+18
+00:00:28,000 --> 00:00:29,928
+Check the Crew Calendar to see where
+
+19
+00:00:29,978 --> 00:00:30,752
+you're working,
+
+20
+00:00:30,802 --> 00:00:32,950
+and get an alert when something changes.
+
+21
+00:00:34,000 --> 00:00:35,275
+When you finish a job,
+
+22
+00:00:35,325 --> 00:00:37,143
+log your hours from your phone.
+
+23
+00:00:37,193 --> 00:00:38,950
+Your pay details stay private.
+
+24
+00:00:40,000 --> 00:00:41,926
+Bought something for a job?
+
+25
+00:00:41,976 --> 00:00:44,926
+Take a photo of the receipt and submit an
+
+26
+00:00:44,976 --> 00:00:45,950
+expense claim.
+
+27
+00:00:47,000 --> 00:00:48,757
+Health and Safety has our risk
+
+28
+00:00:48,807 --> 00:00:49,480
+assessments,
+
+29
+00:00:49,530 --> 00:00:51,950
+safe systems of work and training videos.
+
+30
+00:00:53,000 --> 00:00:54,900
+Check the weather and wind forecast for
+
+31
+00:00:54,950 --> 00:00:55,450
+event days.
+
+32
+00:00:55,500 --> 00:00:56,950
+It matters a lot for marquees.
+
+33
+00:00:58,000 --> 00:00:58,965
+If you get stuck,
+
+34
+00:00:59,015 --> 00:01:01,234
+App Tutorials has short guides for the
+
+35
+00:01:01,284 --> 00:01:01,950
+common jobs.
+
+36
+00:01:03,000 --> 00:01:04,126
+That's the tour.
+
+37
+00:01:04,176 --> 00:01:05,671
+Once you're approved,
+
+38
+00:01:05,721 --> 00:01:06,774
+you're all set.
+
+39
+00:01:06,824 --> 00:01:07,950
+See you on site!
