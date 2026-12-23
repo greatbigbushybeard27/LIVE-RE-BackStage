@@ -1,0 +1,383 @@
+1
+00:00:01,200 --> 00:00:01,678
+Wotcher!
+
+2
+00:00:01,728 --> 00:00:02,338
+I'm Craig,
+
+3
+00:00:02,388 --> 00:00:04,977
+and welcome to Regency Events Backstage!
+
+4
+00:00:07,500 --> 00:00:09,250
+While you wait for a director to approve
+
+5
+00:00:09,300 --> 00:00:09,834
+your account,
+
+6
+00:00:09,884 --> 00:00:11,724
+here's the most important part of the app:
+
+7
+00:00:11,774 --> 00:00:12,534
+Health and Safety.
+
+8
+00:00:12,584 --> 00:00:13,703
+Then I'll show you around.
+
+9
+00:00:16,300 --> 00:00:16,737
+To find it,
+
+10
+00:00:16,787 --> 00:00:18,598
+open your profile and choose My Health and
+
+11
+00:00:18,648 --> 00:00:18,908
+Safety.
+
+12
+00:00:18,958 --> 00:00:19,395
+At the top,
+
+13
+00:00:19,445 --> 00:00:20,901
+you'll see your training progress,
+
+14
+00:00:20,951 --> 00:00:22,097
+for example two out of ten.
+
+15
+00:00:24,600 --> 00:00:26,048
+You need to read every document,
+
+16
+00:00:26,098 --> 00:00:27,498
+and watch every training video,
+
+17
+00:00:27,548 --> 00:00:28,434
+all the way through.
+
+18
+00:00:28,484 --> 00:00:29,136
+Take your time.
+
+19
+00:00:29,186 --> 00:00:31,102
+It's there to keep you and everyone around
+
+20
+00:00:31,152 --> 00:00:31,523
+you safe.
+
+21
+00:00:34,100 --> 00:00:35,335
+When you've finished an item,
+
+22
+00:00:35,385 --> 00:00:36,975
+tap the confirm button underneath it,
+
+23
+00:00:37,025 --> 00:00:38,482
+and then confirm again when asked.
+
+24
+00:00:38,532 --> 00:00:40,210
+Only confirm once you've really read or
+
+25
+00:00:40,260 --> 00:00:40,697
+watched it,
+
+26
+00:00:40,747 --> 00:00:41,894
+because it can't be undone.
+
+27
+00:00:44,400 --> 00:00:45,559
+Once every item is done,
+
+28
+00:00:45,609 --> 00:00:47,221
+a final button appears: I Confirm
+
+29
+00:00:47,271 --> 00:00:49,286
+Completion of Health and Safety Training.
+
+30
+00:00:49,336 --> 00:00:50,243
+Tap it and confirm.
+
+31
+00:00:50,293 --> 00:00:52,057
+This is saved as a permanent record,
+
+32
+00:00:52,107 --> 00:00:53,517
+so it's worth doing properly.
+
+33
+00:00:56,100 --> 00:00:56,274
+Now,
+
+34
+00:00:56,324 --> 00:00:57,619
+finding your way around.
+
+35
+00:00:57,669 --> 00:00:59,637
+Along the bottom of the app are five
+
+36
+00:00:59,687 --> 00:01:00,086
+buttons.
+
+37
+00:01:02,600 --> 00:01:04,176
+Dashboard shows the calendar.
+
+38
+00:01:04,226 --> 00:01:05,242
+You can see events,
+
+39
+00:01:05,292 --> 00:01:06,756
+van hire and portaloo jobs,
+
+40
+00:01:06,806 --> 00:01:07,877
+by week or by month.
+
+41
+00:01:07,927 --> 00:01:09,279
+Tap a booking to open it.
+
+42
+00:01:11,800 --> 00:01:12,847
+Jobs lists every event,
+
+43
+00:01:12,897 --> 00:01:13,991
+with the earliest first.
+
+44
+00:01:14,041 --> 00:01:15,231
+Open one to see the dates,
+
+45
+00:01:15,281 --> 00:01:15,898
+who's working,
+
+46
+00:01:15,948 --> 00:01:16,518
+the vehicles,
+
+47
+00:01:16,568 --> 00:01:18,378
+and the build sheet of everything we're
+
+48
+00:01:18,428 --> 00:01:18,711
+taking.
+
+49
+00:01:21,300 --> 00:01:23,264
+Portaloo is for toilet hire and servicing,
+
+50
+00:01:23,314 --> 00:01:24,799
+with customers and site details.
+
+51
+00:01:24,849 --> 00:01:26,622
+Long-term hires are kept separate from
+
+52
+00:01:26,672 --> 00:01:26,958
+events.
+
+53
+00:01:29,500 --> 00:01:30,816
+Hire shows our vehicle fleet.
+
+54
+00:01:30,866 --> 00:01:32,182
+You can see what's available,
+
+55
+00:01:32,232 --> 00:01:33,925
+what's booked and what's out on hire,
+
+56
+00:01:33,975 --> 00:01:34,254
+by day,
+
+57
+00:01:34,304 --> 00:01:34,914
+week or month.
+
+58
+00:01:37,500 --> 00:01:39,437
+Dry Hire is for kit we borrow from other
+
+59
+00:01:39,487 --> 00:01:39,934
+suppliers.
+
+60
+00:01:39,984 --> 00:01:41,822
+It's kept separate from our own stock.
+
+61
+00:01:44,400 --> 00:01:45,464
+At the top is the bell.
+
+62
+00:01:45,514 --> 00:01:46,481
+It holds your alerts,
+
+63
+00:01:46,531 --> 00:01:47,837
+reminders and off-job tasks.
+
+64
+00:01:47,887 --> 00:01:49,629
+Allow notifications on your phone and
+
+65
+00:01:49,679 --> 00:01:51,567
+you'll hear about changes straight away.
+
+66
+00:01:54,100 --> 00:01:55,826
+The menu in the corner has everything
+
+67
+00:01:55,876 --> 00:01:56,067
+else.
+
+68
+00:01:56,117 --> 00:01:57,171
+Equipment and Vehicles,
+
+69
+00:01:57,221 --> 00:01:58,035
+the Crew Calendar,
+
+70
+00:01:58,085 --> 00:01:58,755
+Expense Claims,
+
+71
+00:01:58,805 --> 00:01:59,572
+Weather and Wind,
+
+72
+00:01:59,622 --> 00:02:00,436
+Health and Safety,
+
+73
+00:02:00,486 --> 00:02:01,300
+and App Tutorials,
+
+74
+00:02:01,350 --> 00:02:03,125
+with short guides for the common jobs.
+
+75
+00:02:05,700 --> 00:02:05,910
+Last,
+
+76
+00:02:05,960 --> 00:02:06,481
+your hours.
+
+77
+00:02:06,531 --> 00:02:08,456
+Open your profile and choose My Hours.
+
+78
+00:02:08,506 --> 00:02:10,379
+Your pay period runs from the twenty-
+
+79
+00:02:10,429 --> 00:02:11,834
+seventh to the twenty-sixth.
+
+80
+00:02:14,400 --> 00:02:15,029
+Tap Add Hours,
+
+81
+00:02:15,079 --> 00:02:15,708
+pick the date,
+
+82
+00:02:15,758 --> 00:02:17,551
+and enter your start and finish times.
+
+83
+00:02:17,601 --> 00:02:18,908
+Tick the jobs you worked on,
+
+84
+00:02:18,958 --> 00:02:19,781
+or mark a day off,
+
+85
+00:02:19,831 --> 00:02:20,751
+then save the shift.
+
+86
+00:02:20,801 --> 00:02:22,740
+You can edit a shift until you submit it.
+
+87
+00:02:25,300 --> 00:02:26,627
+At the end of the pay period,
+
+88
+00:02:26,677 --> 00:02:27,956
+check every day looks right,
+
+89
+00:02:28,006 --> 00:02:29,238
+then tap Submit Pay Period.
+
+90
+00:02:29,288 --> 00:02:30,187
+Once it's submitted,
+
+91
+00:02:30,237 --> 00:02:31,564
+you can't change those hours,
+
+92
+00:02:31,614 --> 00:02:32,513
+so check them first.
+
+93
+00:02:35,100 --> 00:02:35,997
+That's the tour.
+
+94
+00:02:36,047 --> 00:02:37,240
+Once you're approved,
+
+95
+00:02:37,290 --> 00:02:38,127
+you're all set.
+
+96
+00:02:38,177 --> 00:02:39,074
+See you on site!
