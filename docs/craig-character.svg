@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 640" width="400" height="640">
+<rect width="400" height="640" fill="#1b2a3a"/>
+<!-- legs / jeans -->
+<rect x="140" y="400" width="55" height="190" rx="14" fill="#15151a"/><rect x="205" y="400" width="55" height="190" rx="14" fill="#15151a"/>
+<rect x="128" y="575" width="75" height="28" rx="12" fill="#e8e8e8"/><rect x="197" y="575" width="75" height="28" rx="12" fill="#e8e8e8"/>
+<!-- hoodie body -->
+<path d="M110 250 Q200 215 290 250 L310 420 Q200 445 90 420 Z" fill="#101014"/>
+<rect x="60" y="260" width="55" height="150" rx="26" fill="#101014" transform="rotate(8 87 260)"/>
+<rect x="285" y="260" width="55" height="150" rx="26" fill="#101014" transform="rotate(-8 313 260)"/>
+<circle cx="80" cy="412" r="22" fill="#f1c9a5"/><circle cx="320" cy="412" r="22" fill="#f1c9a5"/>
+<path d="M150 252 Q200 300 250 252" fill="none" stroke="#2a2a33" stroke-width="10"/>
+<rect x="150" y="330" width="100" height="45" rx="10" fill="#0a0a0d"/>
+<!-- head -->
+<rect x="180" y="215" width="40" height="40" fill="#f1c9a5"/>
+<ellipse cx="200" cy="165" rx="62" ry="72" fill="#f1c9a5"/>
+<!-- mohawk -->
+<path d="M180 96 Q200 60 220 96 L216 118 Q200 108 184 118 Z" fill="#c8571a"/>
+<!-- beard -->
+<path d="M138 170 Q140 290 200 305 Q260 290 262 170 Q250 215 200 218 Q150 215 138 170 Z" fill="#c8571a"/>
+<path d="M170 212 Q200 228 230 212 Q200 204 170 212 Z" fill="#a8430f"/>
+<!-- face -->
+<circle cx="177" cy="150" r="7" fill="#222"/><circle cx="223" cy="150" r="7" fill="#222"/>
+<path d="M163 135 Q177 126 190 134" stroke="#c8571a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M210 134 Q223 126 237 135" stroke="#c8571a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M200 160 Q194 178 204 180" stroke="#d9a982" stroke-width="4" fill="none"/>
+<path d="M180 232 Q200 250 220 232 Q200 240 180 232Z" fill="#fff"/>
+</svg>
