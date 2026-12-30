@@ -1,5 +1,5 @@
-/* Regency Events Equipment QR Labels v1
- * Persistent per-physical-unit QR identities and 50mm printable label sheets.
+/* Regency Events Equipment QR Labels v2
+ * Persistent per-physical-unit QR identities and printable 50 x 35 mm label sheets (32 per A4).
  * Uses the existing Backstage data/save pipeline; no separate database.
  */
 (function () {
@@ -70,66 +70,196 @@
   function assetUrl(name) {
     try { return new URL('./' + name, window.location.href).toString(); } catch (e) { return './' + name; }
   }
-  function labelHtml(entry, unit) {
-    const r = entry.record;
-    const name = r.name || r.title || 'Unnamed equipment';
-    const detail = r.description || r.model || r.category || entry.category.label;
-    const id = unit.equipmentId || 'AV-' + unit.token.slice(0, 6);
-    const unitText = unitCount(r) > 1 ? 'UNIT ' + String(unit.unitNumber).padStart(2, '0') : 'INDIVIDUAL ITEM';
-    const url = qrUrl(unit.token);
-    return '<article class="re-label">' +
-      '<header class="re-label-brand"><img class="logo-black" src="' + assetUrl('regency-label-logo-onblack.png') + '" alt="Regency Events Ltd"><img class="logo-white" src="' + assetUrl('regency-label-logo-onwhite.png') + '" alt="Regency Events Ltd"></header>' +
-      '<div class="re-label-main"><div class="re-label-copy"><h2>' + safeText(name) + '</h2><p>' + safeText(detail) + '</p></div>' +
-      '<div class="re-label-divider"></div><div class="re-label-qr"><div class="re-qr" data-qr="' + safeText(url) + '"></div></div></div>' +
-      '<footer class="re-label-footer"><div class="re-label-id"><span>EQUIPMENT ID</span><b>' + safeText(id) + '</b></div><small>' + safeText(unitText) + '</small></footer>' +
-      '</article>';
+  /* Groups the flat unit list into one row per equipment record for the print screen. */
+  function buildPayload(entries) {
+    const groups = [];
+    const byRecord = new Map();
+    entries.forEach(entry => {
+      const r = entry.record;
+      let g = byRecord.get(r);
+      if (!g) {
+        g = {
+          name: r.name || r.title || 'Unnamed equipment',
+          detail: r.description || r.model || r.category || entry.category.label,
+          units: []
+        };
+        byRecord.set(r, g);
+        groups.push(g);
+      }
+      const unit = entry.unit;
+      g.units.push({
+        id: unit.equipmentId || 'AV-' + String(unit.token).slice(0, 6),
+        unitText: unitCount(r) > 1 ? 'UNIT ' + String(unit.unitNumber).padStart(2, '0') : 'INDIVIDUAL ITEM',
+        url: qrUrl(unit.token)
+      });
+    });
+    return {
+      groups: groups,
+      logoBlack: assetUrl('regency-label-logo-onblack.png'),
+      logoWhite: assetUrl('regency-label-logo-onwhite.png')
+    };
   }
+  /* Runs INSIDE the print window (serialised with toString), so it must not use anything from this file. */
+  function printApp(payload) {
+    var COLS = 4, ROWS = 8, PER = COLS * ROWS;
+    var LS = {};
+    function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var state = {
+      white: lsGet('re_label_style', 'black') === 'white',
+      start: 1,
+      dx: parseFloat(lsGet('re_label_dx', '0')) || 0,
+      dy: parseFloat(lsGet('re_label_dy', '0')) || 0,
+      qty: payload.groups.map(function (g) { return g.units.length; })
+    };
+    var qrCache = {};
+    function qrFor(url) {
+      if (qrCache[url]) return qrCache[url];
+      var holder = document.createElement('div');
+      holder.style.cssText = 'position:absolute;left:-9999px;top:0';
+      document.body.appendChild(holder);
+      var out = '';
+      try {
+        new QRCode(holder, { text: url, width: 220, height: 220, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        var cv = holder.querySelector('canvas');
+        out = cv ? cv.toDataURL('image/png') : (holder.querySelector('img') || {}).src || '';
+      } catch (e) {}
+      holder.remove();
+      qrCache[url] = out;
+      return out;
+    }
+    function slots() {
+      var list = [];
+      for (var i = 1; i < state.start; i++) list.push(null);
+      payload.groups.forEach(function (g, gi) {
+        var n = state.qty[gi] || 0;
+        for (var k = 0; k < n; k++) list.push({ g: g, u: g.units[k % g.units.length] });
+      });
+      return list;
+    }
+    function labelHtml(s) {
+      if (!s) return '<div class="lab blank"></div>';
+      return '<div class="lab"><div class="lc"><div class="logo"><img src="' + (state.white ? payload.logoWhite : payload.logoBlack) + '" alt="Regency Events"></div>' +
+        '<div class="nm">' + esc(s.g.name) + '</div><div class="dt">' + esc(s.g.detail) + '</div>' +
+        '<div class="idb"><span>ID</span><b>' + esc(s.u.id) + '</b></div></div>' +
+        '<div class="rc"><div class="qr"><img src="' + qrFor(s.u.url) + '" alt=""></div><small>' + esc(s.u.unitText) + '</small></div></div>';
+    }
+    function render() {
+      var list = slots();
+      var pages = Math.max(1, Math.ceil(list.length / PER));
+      var html = '';
+      for (var p = 0; p < pages; p++) {
+        var cells = '';
+        for (var c = 0; c < PER; c++) cells += labelHtml(list[p * PER + c] || null);
+        html += '<section class="page"><div class="grid" style="margin-left:' + state.dx + 'mm;margin-top:' + state.dy + 'mm">' + cells + '</div></section>';
+      }
+      document.getElementById('pages').innerHTML = html;
+      document.getElementById('pages').className = 'pages' + (state.white ? ' white' : '');
+      var real = list.filter(Boolean).length;
+      document.getElementById('sum').textContent = real + ' label' + (real === 1 ? '' : 's') + ' · ' + pages + ' sheet' + (pages === 1 ? '' : 's') + ' (' + PER + ' per sheet)';
+      document.getElementById('stBlack').className = state.white ? '' : 'on';
+      document.getElementById('stWhite').className = state.white ? 'on' : '';
+      fit();
+    }
+    function fit() {
+      var w = Math.min(window.innerWidth, 900) - 16;
+      var z = Math.min(1, w / (210 / 25.4 * 96));
+      document.documentElement.style.setProperty('--z', z);
+    }
+    function others(gi) { var t = 0; payload.groups.forEach(function (g, i) { if (i !== gi) t += state.qty[i] || 0; }); return t; }
+    function buildRows() {
+      var box = document.getElementById('rows');
+      box.innerHTML = payload.groups.map(function (g, gi) {
+        return '<div class="row"><div class="rn"><b>' + esc(g.name) + '</b><small>' + g.units.length + ' unit' + (g.units.length === 1 ? '' : 's') + ' with their own IDs</small></div>' +
+          '<div class="qc"><button data-m="' + gi + '">−</button><input type="number" min="0" max="640" inputmode="numeric" data-q="' + gi + '" value="' + state.qty[gi] + '"><button data-p="' + gi + '">+</button></div>' +
+          '<button class="fill" data-f="' + gi + '">Fill sheet</button></div>';
+      }).join('');
+      box.addEventListener('click', function (ev) {
+        var t = ev.target, gi;
+        if (t.hasAttribute('data-m')) { gi = +t.getAttribute('data-m'); state.qty[gi] = Math.max(0, (state.qty[gi] || 0) - 1); }
+        else if (t.hasAttribute('data-p')) { gi = +t.getAttribute('data-p'); state.qty[gi] = Math.min(640, (state.qty[gi] || 0) + 1); }
+        else if (t.hasAttribute('data-f')) {
+          gi = +t.getAttribute('data-f');
+          var used = (state.start - 1) + others(gi);
+          var left = PER - (used % PER);
+          state.qty[gi] = left;
+        } else return;
+        box.querySelector('[data-q="' + gi + '"]').value = state.qty[gi];
+        render();
+      });
+      box.addEventListener('input', function (ev) {
+        var t = ev.target;
+        if (t.hasAttribute('data-q')) { state.qty[+t.getAttribute('data-q')] = Math.max(0, Math.min(640, parseInt(t.value, 10) || 0)); render(); }
+      });
+    }
+    document.getElementById('stBlack').onclick = function () { state.white = false; lsSet('re_label_style', 'black'); render(); };
+    document.getElementById('stWhite').onclick = function () { state.white = true; lsSet('re_label_style', 'white'); render(); };
+    document.getElementById('start').oninput = function () { state.start = Math.max(1, Math.min(PER, parseInt(this.value, 10) || 1)); render(); };
+    document.getElementById('dx').oninput = function () { state.dx = parseFloat(this.value) || 0; lsSet('re_label_dx', state.dx); render(); };
+    document.getElementById('dy').oninput = function () { state.dy = parseFloat(this.value) || 0; lsSet('re_label_dy', state.dy); render(); };
+    document.getElementById('dx').value = state.dx;
+    document.getElementById('dy').value = state.dy;
+    document.getElementById('printBtn').onclick = function () { window.print(); };
+    window.addEventListener('resize', fit);
+    buildRows();
+    render();
+  }
+  var PRINT_CSS = [
+    '@page{size:A4 portrait;margin:0}*{box-sizing:border-box}',
+    'body{margin:0;background:#e5e7eb;font-family:Arial,Helvetica,sans-serif;color:#111}',
+    '.panel{background:#fff;padding:12px 14px;border-bottom:1px solid #d1d5db}',
+    '.panel h1{font-size:16px;margin:0 0 4px}.panel .sub{font-size:12px;color:#555;margin-bottom:8px}',
+    '.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}',
+    'button{font:inherit;border-radius:8px;padding:9px 14px;font-weight:700;border:2px solid #14532d;background:#fff;color:#14532d}',
+    'button.on,#printBtn{background:#14532d;color:#fff}',
+    '.row{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid #d1d5db;border-radius:10px;padding:8px 10px;margin:6px 0}',
+    '.rn{min-width:0;flex:1}.rn b{display:block;font-size:14px}.rn small{color:#666;font-size:11px}',
+    '.qc{display:flex;gap:4px;align-items:center}.qc button{padding:6px 12px;font-size:16px}',
+    '.qc input{width:56px;text-align:center;font-size:16px;padding:7px 4px;border:1px solid #9ca3af;border-radius:6px}',
+    '.fill{padding:7px 10px;font-size:12px}',
+    '.opt{font-size:13px;display:flex;gap:6px;align-items:center}.opt input{width:64px;font-size:15px;padding:6px;border:1px solid #9ca3af;border-radius:6px}',
+    '.sum{font-weight:700;font-size:14px}',
+    'details{font-size:13px;margin-top:6px}.hint{font-size:12px;color:#555;margin-top:6px}',
+    '.err{color:#991b1b;background:#fee2e2;padding:10px;margin:10px;border-radius:8px;font-size:13px}',
+    '.pages{padding:8px 0}',
+    '@media screen{.page{zoom:var(--z,1);margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)}}',
+    '.page{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}',
+    '.grid{display:grid;grid-template-columns:repeat(4,50mm);grid-auto-rows:35mm;column-gap:2mm;row-gap:2mm;padding:1.5mm 0 0 2mm}',
+    '.lab{width:50mm;height:35mm;border-radius:2.2mm;padding:1.5mm;display:flex;gap:1.2mm;overflow:hidden;background:#020403;border:.8mm solid #168b36;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+    '.lab.blank{background:transparent;border:0}',
+    '.lc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}',
+    '.logo{height:9mm}.logo img{display:block;height:9mm;max-width:100%;object-fit:contain;object-position:left center}',
+    '.nm{font-size:8.5pt;line-height:1.05;font-weight:900;text-transform:uppercase;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}',
+    '.dt{font-size:5pt;line-height:1.1;text-transform:uppercase;font-weight:700;color:#d1d5db;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+    '.idb{display:flex;align-items:baseline;gap:1.2mm;background:#14782f;border-radius:1mm;padding:.8mm 1.4mm}',
+    '.idb span{font-size:4.5pt;font-weight:800;letter-spacing:.2mm}.idb b{font-size:7.5pt;letter-spacing:.15mm;white-space:nowrap}',
+    '.rc{width:19mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8mm}',
+    '.qr{width:19mm;height:19mm;background:#fff;padding:.8mm;border-radius:1mm}.qr img{width:100%;height:100%;display:block}',
+    '.rc small{font-size:3.6pt;color:#d1d5db;text-align:center;line-height:1.1}',
+    '.white .lab{background:#fff;color:#000;border:.3mm solid #000}.white .dt,.white .rc small{color:#000}',
+    '.white .idb{background:#fff;border:.3mm solid #000;color:#000}.white .qr{padding:0;border-radius:0}',
+    '@media print{.panel{display:none}body{background:#fff}.pages{padding:0}.page{margin:0;box-shadow:none;zoom:1}}'
+  ].join('');
   function openPrintWindow(entries) {
     const win = window.open('', '_blank');
     if (!win) {
       alert('Please allow pop-ups for Backstage so the label sheet can open for printing.');
       return;
     }
-    const labels = entries.map(entry => labelHtml(entry, entry.unit)).join('');
+    const payload = JSON.stringify(buildPayload(entries)).replace(/</g, '\\u003c');
     const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>Regency Events Equipment Labels</title>' +
-      '<style>' +
-      '@page{size:A4 portrait;margin:13.5mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#fff;font-family:Arial,Helvetica,sans-serif}' +
-      '.toolbar{position:sticky;top:0;background:#f3f4f6;color:#111;padding:10px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font:14px Arial;z-index:5}' +
-      '.toolbar button{background:#14532d;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700}' +
-      '.sheet{display:grid;grid-template-columns:repeat(3,50mm);grid-auto-rows:50mm;gap:4mm;justify-content:center;padding:10mm 0}' +
-      '.re-label{width:50mm;height:50mm;background:#020403;border:1mm solid #168b36;border-radius:2.2mm;padding:2mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;position:relative;box-shadow:inset 0 0 0 .6mm #07190d}' +
-      '.re-label-brand{height:13mm;min-height:13mm;border-bottom:.55mm solid #168b36;display:flex;align-items:center;justify-content:flex-start;padding:0 0 .8mm;overflow:hidden}' +
-      '.re-label-brand img{display:block;width:100%;height:12mm;object-fit:contain;object-position:left center}' +
-      '.logo-white{display:none!important}' +
-      '.re-label-main{display:flex;align-items:stretch;gap:1.2mm;flex:1;min-height:0;padding:1.4mm 0}' +
-      '.re-label-copy{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding-left:.3mm}' +
-      '.re-label-copy h2{font-size:13pt;line-height:1.02;margin:0 0 1.3mm;font-weight:900;text-transform:uppercase;letter-spacing:-.25mm;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
-      '.re-label-copy p{font-size:6pt;line-height:1.12;margin:0;color:#f2f4f2;text-transform:uppercase;font-weight:700;letter-spacing:.12mm;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-bottom:.5mm solid #168b36;padding-bottom:1mm}' +
-      '.re-label-divider{width:.5mm;min-width:.5mm;background:#168b36;margin:.2mm 0}' +
-      '.re-label-qr{width:18mm;height:18mm;min-width:18mm;align-self:center;background:#fff;padding:1mm;border-radius:1mm;display:grid;place-items:center}' +
-      '.re-qr{width:16mm;height:16mm;display:grid;place-items:center}.re-qr img,.re-qr canvas{width:16mm!important;height:16mm!important;display:block}' +
-      '.re-label-footer{height:9mm;min-height:9mm;display:flex;align-items:stretch;justify-content:space-between;gap:1mm;color:#fff}' +
-      '.re-label-id{min-width:0;flex:1;background:linear-gradient(110deg,#07551f 0%,#168b36 72%,#050706 72%);border:.35mm solid #168b36;border-radius:1mm 0 0 1mm;padding:.7mm 1.5mm;display:flex;flex-direction:column;justify-content:center;clip-path:polygon(0 0,82% 0,100% 100%,0 100%)}' +
-      '.re-label-id span{font-size:5pt;line-height:1;font-weight:800;letter-spacing:.35mm;margin-bottom:.5mm}' +
-      '.re-label-id b{font-size:9pt;line-height:1;color:#fff;letter-spacing:.2mm;white-space:nowrap}' +
-      '.re-label-footer small{align-self:flex-end;font-size:4pt;color:#d1d5db;white-space:nowrap;padding:0 0 1mm}' +
-      '.error{color:#991b1b;background:#fee2e2;padding:12px;margin:12px;font:14px Arial}' +
-      '.sheet.white .re-label{background:#fff;color:#000;border:.35mm solid #000;box-shadow:none}' +
-      '.sheet.white .logo-black{display:none!important}.sheet.white .logo-white{display:block!important}' +
-      '.sheet.white .re-label-brand{border-bottom:.3mm solid #000}' +
-      '.sheet.white .re-label-copy h2{color:#000}.sheet.white .re-label-copy p{color:#000;border-bottom:.3mm solid #000}' +
-      '.sheet.white .re-label-divider{background:#000;width:.3mm;min-width:.3mm}' +
-      '.sheet.white .re-label-qr{padding:0;border-radius:0}' +
-      '.sheet.white .re-label-id{background:#fff;border:.35mm solid #000;clip-path:none;border-radius:1mm}' +
-      '.sheet.white .re-label-id span,.sheet.white .re-label-id b{color:#000}' +
-      '.sheet.white .re-label-footer small{color:#000}' +
-      '.styles{display:flex;gap:6px}.styles button{background:#fff;color:#14532d;border:2px solid #14532d}.styles button.on{background:#14532d;color:#fff}' +
-      '@media print{.toolbar{display:none}.sheet{padding:0;gap:4mm}.re-label{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff}}' +
-      '</style></head><body><div class="toolbar"><span><b>Regency Events</b> · ' + entries.length + ' equipment label(s) · 50 × 50 mm</span><span class="styles"><button id="stBlack" onclick="setStyle(false)">Black label</button><button id="stWhite" onclick="setStyle(true)">White label (saves ink)</button></span><button onclick="window.print()">Print labels</button></div><main class="sheet">' + labels + '</main>' +
+      '<title>Regency Events Equipment Labels</title><style>' + PRINT_CSS + '</style></head><body>' +
+      '<div class="panel"><h1>Regency Events labels</h1><div class="sub">50 × 35 mm labels, 32 per A4 sheet (4 across, 8 down)</div>' +
+      '<div class="bar"><button id="stBlack">Black label</button><button id="stWhite">White label (saves ink)</button></div>' +
+      '<div id="rows"></div>' +
+      '<div class="bar"><label class="opt">Start at label no. <input id="start" type="number" min="1" max="32" value="1" inputmode="numeric"></label><span class="hint">Use this to carry on with a part-used sheet.</span></div>' +
+      '<div class="bar"><span class="sum" id="sum"></span><button id="printBtn">Print</button></div>' +
+      '<div class="hint">Print on A4 at 100% / Actual size, with margins set to None. Each label has its own ID; asking for more labels than there are units repeats them.</div>' +
+      '<details><summary>Labels not lining up? Nudge the print</summary><div class="bar"><label class="opt">Right (mm) <input id="dx" type="number" step="0.5" value="0"></label><label class="opt">Down (mm) <input id="dy" type="number" step="0.5" value="0"></label></div><div class="hint">Do a test print on plain paper and hold it against a label sheet to the light. Use negative numbers to move left or up.</div></details></div>' +
+      '<div id="pages" class="pages"></div>' +
       '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>' +
-      'function setStyle(w){document.querySelector(".sheet").classList.toggle("white",w);document.getElementById("stWhite").classList.toggle("on",w);document.getElementById("stBlack").classList.toggle("on",!w);try{localStorage.setItem("re_label_style",w?"white":"black")}catch(e){}}window.addEventListener("DOMContentLoaded",function(){var w=false;try{w=localStorage.getItem("re_label_style")==="white"}catch(e){}setStyle(w)});' +
-      'window.addEventListener("load",function(){var nodes=document.querySelectorAll(".re-qr");if(!window.QRCode){document.body.insertAdjacentHTML("afterbegin","<div class=error>QR library could not load. Please reconnect to the internet and reopen the labels.</div>");return;}nodes.forEach(function(node){new QRCode(node,{text:node.getAttribute("data-qr"),width:220,height:220,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});});});' +
+      'window.addEventListener("load",function(){if(!window.QRCode){document.body.insertAdjacentHTML("afterbegin","<div class=err>QR library could not load. Please reconnect to the internet and reopen the labels.</div>");return;}(' + printApp.toString() + ')(' + payload + ');});' +
       '<\/script></body></html>';
     win.document.open();
     win.document.write(html);
