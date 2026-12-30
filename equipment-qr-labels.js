@@ -38,7 +38,7 @@
   function ensureUnits(record) {
     if (!record) return [];
     if (!Array.isArray(record.qrUnits)) record.qrUnits = [];
-    const wanted = unitCount(record);
+    const wanted = record.qrShared ? 1 : unitCount(record);
     while (record.qrUnits.length < wanted) {
       const token = makeToken();
       record.qrUnits.push({
@@ -70,35 +70,53 @@
   function assetUrl(name) {
     try { return new URL('./' + name, window.location.href).toString(); } catch (e) { return './' + name; }
   }
+  function unitPayload(record, unit) {
+    const count = unitCount(record);
+    return {
+      id: unit.equipmentId || 'AV-' + String(unit.token).slice(0, 6),
+      unitText: record.qrShared && count > 1 ? 'ALL ' + count + ' UNITS' : count > 1 ? 'UNIT ' + String(unit.unitNumber).padStart(2, '0') : 'INDIVIDUAL ITEM',
+      url: qrUrl(unit.token)
+    };
+  }
   /* Groups the flat unit list into one row per equipment record for the print screen. */
   function buildPayload(entries) {
     const groups = [];
+    const records = [];
     const byRecord = new Map();
     entries.forEach(entry => {
       const r = entry.record;
       let g = byRecord.get(r);
       if (!g) {
         g = {
+          gid: groups.length,
           name: r.name || r.title || 'Unnamed equipment',
           detail: r.description || r.model || r.category || entry.category.label,
+          count: unitCount(r),
+          shared: !!r.qrShared,
           units: []
         };
         byRecord.set(r, g);
         groups.push(g);
+        records.push(r);
       }
-      const unit = entry.unit;
-      g.units.push({
-        id: unit.equipmentId || 'AV-' + String(unit.token).slice(0, 6),
-        unitText: unitCount(r) > 1 ? 'UNIT ' + String(unit.unitNumber).padStart(2, '0') : 'INDIVIDUAL ITEM',
-        url: qrUrl(unit.token)
-      });
+      g.units.push(unitPayload(r, entry.unit));
     });
+    window.__reQrRecords = records;
     return {
       groups: groups,
       logoBlack: assetUrl('regency-label-logo-onblack.png'),
       logoWhite: assetUrl('regency-label-logo-onwhite.png')
     };
   }
+  /* Called from the print window: one shared ID for every unit, or a separate ID for each unit. */
+  window.__reQrSetMode = function (gid, shared) {
+    const record = (window.__reQrRecords || [])[gid];
+    if (!record) return null;
+    record.qrShared = !!shared;
+    const units = ensureUnits(record);
+    saveData();
+    return units.map(unit => unitPayload(record, unit));
+  };
   /* Runs INSIDE the print window (serialised with toString), so it must not use anything from this file. */
   function printApp(payload) {
     var COLS = 4, ROWS = 8, PER = COLS * ROWS;
@@ -111,9 +129,11 @@
       start: 1,
       dx: parseFloat(lsGet('re_label_dx', '0')) || 0,
       dy: parseFloat(lsGet('re_label_dy', '0')) || 0,
-      qty: payload.groups.map(function (g) { return payload.groups.length > 1 ? 0 : g.units.length; })
+      qty: payload.groups.map(function (g) { return payload.groups.length > 1 ? 0 : g.units.length; }),
+      shelf: payload.groups.map(function () { return 0; })
     };
     var qrCache = {};
+    var find = document.getElementById('find');
     function qrFor(url) {
       if (qrCache[url]) return qrCache[url];
       var holder = document.createElement('div');
@@ -135,6 +155,8 @@
       payload.groups.forEach(function (g, gi) {
         var n = state.qty[gi] || 0;
         for (var k = 0; k < n; k++) list.push({ g: g, u: g.units[k % g.units.length] });
+        var sh = state.shelf[gi] || 0;
+        for (var j = 0; j < sh; j++) list.push({ g: g, u: g.units[j % g.units.length], shelf: true });
       });
       return list;
     }
@@ -142,8 +164,8 @@
       if (!s) return '<div class="lab blank"></div>';
       return '<div class="lab"><div class="lc"><div class="logo"><img src="' + (state.white ? payload.logoWhite : payload.logoBlack) + '" alt="Regency Events"></div>' +
         '<div class="nm">' + esc(s.g.name) + '</div><div class="dt">' + esc(s.g.detail) + '</div>' +
-        '<div class="idb"><span>ID</span><b>' + esc(s.u.id) + '</b></div></div>' +
-        '<div class="rc"><div class="qr"><img src="' + qrFor(s.u.url) + '" alt=""></div><small>' + esc(s.u.unitText) + '</small></div></div>';
+        '<div class="idb"><span>' + (s.shelf ? 'SHELF' : 'ID') + '</span><b>' + esc(s.u.id) + '</b></div></div>' +
+        '<div class="rc"><div class="qr"><img src="' + qrFor(s.u.url) + '" alt=""></div><small>' + (s.shelf ? 'SHELF LABEL' : esc(s.u.unitText)) + '</small></div></div>';
     }
     function render() {
       var list = slots();
@@ -171,31 +193,52 @@
     function buildRows() {
       var box = document.getElementById('rows');
       box.innerHTML = payload.groups.map(function (g, gi) {
-        return '<div class="row" data-name="' + esc((g.name + ' ' + g.detail).toLowerCase()) + '"><div class="rn"><b>' + esc(g.name) + '</b><small>' + g.units.length + ' unit' + (g.units.length === 1 ? '' : 's') + ' with their own IDs</small></div>' +
-          '<div class="qc"><button data-m="' + gi + '">−</button><input type="number" min="0" max="640" inputmode="numeric" data-q="' + gi + '" value="' + state.qty[gi] + '"><button data-p="' + gi + '">+</button></div>' +
-          '<button class="fill" data-f="' + gi + '">Fill sheet</button></div>';
+        var mode = g.count > 1 ? '<div class="mode"><span>ID code:</span><button data-s="' + gi + '" data-v="1" class="' + (g.shared ? 'on' : '') + '">Same on all ' + g.count + '</button><button data-s="' + gi + '" data-v="0" class="' + (g.shared ? '' : 'on') + '">Separate for each</button></div>' : '';
+        return '<div class="row" data-name="' + esc((g.name + ' ' + g.detail).toLowerCase()) + '"><div class="rtop"><div class="rn"><b>' + esc(g.name) + '</b><small>' + g.units.length + ' ID code' + (g.units.length === 1 ? '' : 's') + (g.count > 1 ? ' · ' + g.count + ' in stock' : '') + '</small></div>' +
+          '<div class="qc"><span>Labels</span><button data-m="' + gi + '">−</button><input type="number" min="0" max="640" inputmode="numeric" data-q="' + gi + '" value="' + state.qty[gi] + '"><button data-p="' + gi + '">+</button></div></div>' +
+          mode +
+          '<div class="rbot"><div class="qc"><span>Shelf labels</span><button data-sm="' + gi + '">−</button><input type="number" min="0" max="640" inputmode="numeric" data-sh="' + gi + '" value="' + state.shelf[gi] + '"><button data-sp="' + gi + '">+</button></div><button class="fill" data-f="' + gi + '">Fill sheet</button></div></div>';
       }).join('');
-      box.addEventListener('click', function (ev) {
-        var t = ev.target, gi;
-        if (t.hasAttribute('data-m')) { gi = +t.getAttribute('data-m'); state.qty[gi] = Math.max(0, (state.qty[gi] || 0) - 1); }
-        else if (t.hasAttribute('data-p')) { gi = +t.getAttribute('data-p'); state.qty[gi] = Math.min(640, (state.qty[gi] || 0) + 1); }
-        else if (t.hasAttribute('data-f')) {
-          gi = +t.getAttribute('data-f');
-          var used = (state.start - 1) + others(gi);
-          var left = PER - (used % PER);
-          state.qty[gi] = left;
-        } else return;
-        box.querySelector('[data-q="' + gi + '"]').value = state.qty[gi];
-        render();
-      });
-      box.addEventListener('input', function (ev) {
-        var t = ev.target;
-        if (t.hasAttribute('data-q')) { state.qty[+t.getAttribute('data-q')] = Math.max(0, Math.min(640, parseInt(t.value, 10) || 0)); render(); }
-      });
+      if (find) find.oninput();
     }
+    var rowsBox = document.getElementById('rows');
+    function syncInputs(gi) {
+      var q = rowsBox.querySelector('[data-q="' + gi + '"]'), h = rowsBox.querySelector('[data-sh="' + gi + '"]');
+      if (q) q.value = state.qty[gi];
+      if (h) h.value = state.shelf[gi];
+    }
+    rowsBox.addEventListener('click', function (ev) {
+      var t = ev.target, gi;
+      if (t.hasAttribute('data-m')) { gi = +t.getAttribute('data-m'); state.qty[gi] = Math.max(0, (state.qty[gi] || 0) - 1); }
+      else if (t.hasAttribute('data-p')) { gi = +t.getAttribute('data-p'); state.qty[gi] = Math.min(640, (state.qty[gi] || 0) + 1); }
+      else if (t.hasAttribute('data-sm')) { gi = +t.getAttribute('data-sm'); state.shelf[gi] = Math.max(0, (state.shelf[gi] || 0) - 1); }
+      else if (t.hasAttribute('data-sp')) { gi = +t.getAttribute('data-sp'); state.shelf[gi] = Math.min(640, (state.shelf[gi] || 0) + 1); }
+      else if (t.hasAttribute('data-f')) {
+        gi = +t.getAttribute('data-f');
+        var used = (state.start - 1) + others(gi) + (state.shelf[gi] || 0);
+        state.qty[gi] = PER - (used % PER);
+      } else if (t.hasAttribute('data-s')) {
+        gi = +t.getAttribute('data-s');
+        var shared = t.getAttribute('data-v') === '1';
+        var res = null;
+        try { res = window.opener && window.opener.__reQrSetMode ? window.opener.__reQrSetMode(payload.groups[gi].gid, shared) : null; } catch (e) {}
+        if (!res) { alert('Could not change the ID code. Please close this window and open the labels again from Backstage.'); return; }
+        payload.groups[gi].units = res; payload.groups[gi].shared = shared;
+        qrCache = {};
+        if (payload.groups.length < 2) state.qty[gi] = shared ? 1 : payload.groups[gi].count;
+        else state.qty[gi] = Math.min(state.qty[gi], res.length > 1 ? 640 : state.qty[gi]);
+        buildRows();
+      } else return;
+      syncInputs(gi);
+      render();
+    });
+    rowsBox.addEventListener('input', function (ev) {
+      var t = ev.target;
+      if (t.hasAttribute('data-q')) { state.qty[+t.getAttribute('data-q')] = Math.max(0, Math.min(640, parseInt(t.value, 10) || 0)); render(); }
+      else if (t.hasAttribute('data-sh')) { state.shelf[+t.getAttribute('data-sh')] = Math.max(0, Math.min(640, parseInt(t.value, 10) || 0)); render(); }
+    });
     document.getElementById('stBlack').onclick = function () { state.white = false; lsSet('re_label_style', 'black'); render(); };
     document.getElementById('stWhite').onclick = function () { state.white = true; lsSet('re_label_style', 'white'); render(); };
-    var find = document.getElementById('find');
     if (payload.groups.length < 2) find.parentNode.style.display = 'none';
     find.oninput = function () {
       var q = find.value.trim().toLowerCase();
@@ -225,6 +268,8 @@
     '.qc{display:flex;gap:4px;align-items:center}.qc button{padding:6px 12px;font-size:16px}',
     '.qc input{width:56px;text-align:center;font-size:16px;padding:7px 4px;border:1px solid #9ca3af;border-radius:6px}',
     '.fill{padding:7px 10px;font-size:12px}',
+    '.rtop,.rbot{display:flex;gap:8px;align-items:center;justify-content:space-between}.row{flex-direction:column;align-items:stretch}.rbot{margin-top:6px}.qc span{font-size:12px;color:#555;margin-right:2px}',
+    '.mode{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:#555}.mode button{padding:6px 10px;font-size:12px}.mode button.on{background:#14532d;color:#fff}',
     '.opt{font-size:13px;display:flex;gap:6px;align-items:center}.opt input{width:64px;font-size:15px;padding:6px;border:1px solid #9ca3af;border-radius:6px}',
     '.sum{font-weight:700;font-size:14px}',
     'details{font-size:13px;margin-top:6px}.hint{font-size:12px;color:#555;margin-top:6px}',
@@ -344,7 +389,7 @@
       '<h1 style="font-size:26px;line-height:1.1;margin:8px 0">' + safeText(r.name || r.title || 'Unnamed equipment') + '</h1>' +
       '<p style="color:#cbd5ce;margin:0 0 16px">' + safeText(r.description || r.model || r.category || '') + '</p>' +
       '<div style="border-top:1px solid ' + GREEN + ';padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-      '<div><small style="color:#9ca3af">UNIT</small><div style="font-weight:700">' + String(u.unitNumber || 1) + ' of ' + unitCount(r) + '</div></div>' +
+      '<div><small style="color:#9ca3af">' + (r.qrShared && unitCount(r) > 1 ? 'QUANTITY' : 'UNIT') + '</small><div style="font-weight:700">' + (r.qrShared && unitCount(r) > 1 ? String(unitCount(r)) + ' (one code for all)' : String(u.unitNumber || 1) + ' of ' + unitCount(r)) + '</div></div>' +
       '<div><small style="color:#9ca3af">STATUS</small><div style="font-weight:700">' + safeText(r.status || r.availability || 'In stock') + '</div></div></div>' +
       '<button id="re-qr-close" style="width:100%;margin-top:18px;padding:12px;border:0;border-radius:10px;background:' + GREEN + ';color:#fff;font-weight:700">Close</button></section>';
     document.body.appendChild(overlay);
