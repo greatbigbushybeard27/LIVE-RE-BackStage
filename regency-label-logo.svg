@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1320" height="360" viewBox="0 0 1320 360">
 <rect width="1320" height="360" fill="#020403"/>
 <g fill="#f7f7f7" font-family="Georgia, 'Times New Roman', serif" font-weight="400">
-<text x="20" y="246" font-size="226" letter-spacing="-8">Regency Events</text>
+<text x="20" y="246" font-size="226" textLength="1040" lengthAdjust="spacingAndGlyphs">Regency Events</text>
 <text x="1080" y="310" font-size="58" font-family="Arial, sans-serif">Ltd</text>
 </g>
 <path d="M22 278 H1080" stroke="#168b36" stroke-width="17" fill="none"/>
