@@ -111,7 +111,7 @@
       start: 1,
       dx: parseFloat(lsGet('re_label_dx', '0')) || 0,
       dy: parseFloat(lsGet('re_label_dy', '0')) || 0,
-      qty: payload.groups.map(function (g) { return g.units.length; })
+      qty: payload.groups.map(function (g) { return payload.groups.length > 1 ? 0 : g.units.length; })
     };
     var qrCache = {};
     function qrFor(url) {
@@ -157,7 +157,7 @@
       document.getElementById('pages').innerHTML = html;
       document.getElementById('pages').className = 'pages' + (state.white ? ' white' : '');
       var real = list.filter(Boolean).length;
-      document.getElementById('sum').textContent = real + ' label' + (real === 1 ? '' : 's') + ' · ' + pages + ' sheet' + (pages === 1 ? '' : 's') + ' (' + PER + ' per sheet)';
+      document.getElementById('sum').textContent = real === 0 ? 'Nothing selected yet: tap + next to the items you want.' : real + ' label' + (real === 1 ? '' : 's') + ' · ' + pages + ' sheet' + (pages === 1 ? '' : 's') + ' (' + PER + ' per sheet)';
       document.getElementById('stBlack').className = state.white ? '' : 'on';
       document.getElementById('stWhite').className = state.white ? 'on' : '';
       fit();
@@ -171,7 +171,7 @@
     function buildRows() {
       var box = document.getElementById('rows');
       box.innerHTML = payload.groups.map(function (g, gi) {
-        return '<div class="row"><div class="rn"><b>' + esc(g.name) + '</b><small>' + g.units.length + ' unit' + (g.units.length === 1 ? '' : 's') + ' with their own IDs</small></div>' +
+        return '<div class="row" data-name="' + esc((g.name + ' ' + g.detail).toLowerCase()) + '"><div class="rn"><b>' + esc(g.name) + '</b><small>' + g.units.length + ' unit' + (g.units.length === 1 ? '' : 's') + ' with their own IDs</small></div>' +
           '<div class="qc"><button data-m="' + gi + '">−</button><input type="number" min="0" max="640" inputmode="numeric" data-q="' + gi + '" value="' + state.qty[gi] + '"><button data-p="' + gi + '">+</button></div>' +
           '<button class="fill" data-f="' + gi + '">Fill sheet</button></div>';
       }).join('');
@@ -195,6 +195,13 @@
     }
     document.getElementById('stBlack').onclick = function () { state.white = false; lsSet('re_label_style', 'black'); render(); };
     document.getElementById('stWhite').onclick = function () { state.white = true; lsSet('re_label_style', 'white'); render(); };
+    var find = document.getElementById('find');
+    if (payload.groups.length < 2) find.parentNode.style.display = 'none';
+    find.oninput = function () {
+      var q = find.value.trim().toLowerCase();
+      var rows = document.querySelectorAll('#rows .row');
+      for (var i = 0; i < rows.length; i++) rows[i].style.display = (!q || rows[i].getAttribute('data-name').indexOf(q) > -1) ? '' : 'none';
+    };
     document.getElementById('start').oninput = function () { state.start = Math.max(1, Math.min(PER, parseInt(this.value, 10) || 1)); render(); };
     document.getElementById('dx').oninput = function () { state.dx = parseFloat(this.value) || 0; lsSet('re_label_dx', state.dx); render(); };
     document.getElementById('dy').oninput = function () { state.dy = parseFloat(this.value) || 0; lsSet('re_label_dy', state.dy); render(); };
@@ -252,10 +259,10 @@
       '<title>Regency Events Equipment Labels</title><style>' + PRINT_CSS + '</style></head><body>' +
       '<div class="panel"><h1>Regency Events labels</h1><div class="sub">50 × 35 mm labels, 32 per A4 sheet (4 across, 8 down)</div>' +
       '<div class="bar"><button id="stBlack">Black label</button><button id="stWhite">White label (saves ink)</button></div>' +
-      '<div id="rows"></div>' +
+      '<div class="bar"><input id="find" type="search" placeholder="Search items to add to the sheet" style="flex:1;font-size:16px;padding:9px;border:1px solid #9ca3af;border-radius:8px"></div><div id="rows"></div>' +
       '<div class="bar"><label class="opt">Start at label no. <input id="start" type="number" min="1" max="32" value="1" inputmode="numeric"></label><span class="hint">Use this to carry on with a part-used sheet.</span></div>' +
       '<div class="bar"><span class="sum" id="sum"></span><button id="printBtn">Print</button></div>' +
-      '<div class="hint">Print on A4 at 100% / Actual size, with margins set to None. Each label has its own ID; asking for more labels than there are units repeats them.</div>' +
+      '<div class="hint">Print on A4 at 100% / Actual size, with margins set to None. Tap + next to each item you want on the sheet (or type an amount). Each label has its own ID; asking for more labels than there are units repeats them.</div>' +
       '<details><summary>Labels not lining up? Nudge the print</summary><div class="bar"><label class="opt">Right (mm) <input id="dx" type="number" step="0.5" value="0"></label><label class="opt">Down (mm) <input id="dy" type="number" step="0.5" value="0"></label></div><div class="hint">Do a test print on plain paper and hold it against a label sheet to the light. Use negative numbers to move left or up.</div></details></div>' +
       '<div id="pages" class="pages"></div>' +
       '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>' +
