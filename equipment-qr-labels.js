@@ -67,6 +67,9 @@
     url.searchParams.set('equipmentQr', token);
     return url.toString();
   }
+  function assetUrl(name) {
+    try { return new URL('./' + name, window.location.href).toString(); } catch (e) { return './' + name; }
+  }
   function labelHtml(entry, unit) {
     const r = entry.record;
     const name = r.name || r.title || 'Unnamed equipment';
@@ -75,7 +78,7 @@
     const unitText = unitCount(r) > 1 ? 'UNIT ' + String(unit.unitNumber).padStart(2, '0') : 'INDIVIDUAL ITEM';
     const url = qrUrl(unit.token);
     return '<article class="re-label">' +
-      '<header class="re-label-brand"><img src="./regency-label-logo.svg" alt="Regency Events Ltd"></header>' +
+      '<header class="re-label-brand"><img class="logo-black" src="' + assetUrl('regency-label-logo-onblack.png') + '" alt="Regency Events Ltd"><img class="logo-white" src="' + assetUrl('regency-label-logo-onwhite.png') + '" alt="Regency Events Ltd"></header>' +
       '<div class="re-label-main"><div class="re-label-copy"><h2>' + safeText(name) + '</h2><p>' + safeText(detail) + '</p></div>' +
       '<div class="re-label-divider"></div><div class="re-label-qr"><div class="re-qr" data-qr="' + safeText(url) + '"></div></div></div>' +
       '<footer class="re-label-footer"><div class="re-label-id"><span>EQUIPMENT ID</span><b>' + safeText(id) + '</b></div><small>' + safeText(unitText) + '</small></footer>' +
@@ -92,12 +95,13 @@
       '<title>Regency Events Equipment Labels</title>' +
       '<style>' +
       '@page{size:A4 portrait;margin:13.5mm}*{box-sizing:border-box}body{margin:0;background:#fff;color:#fff;font-family:Arial,Helvetica,sans-serif}' +
-      '.toolbar{position:sticky;top:0;background:#f3f4f6;color:#111;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font:14px Arial;z-index:5}' +
+      '.toolbar{position:sticky;top:0;background:#f3f4f6;color:#111;padding:10px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font:14px Arial;z-index:5}' +
       '.toolbar button{background:#14532d;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700}' +
       '.sheet{display:grid;grid-template-columns:repeat(3,50mm);grid-auto-rows:50mm;gap:4mm;justify-content:center;padding:10mm 0}' +
       '.re-label{width:50mm;height:50mm;background:#020403;border:1mm solid #168b36;border-radius:2.2mm;padding:2mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;position:relative;box-shadow:inset 0 0 0 .6mm #07190d}' +
-      '.re-label-brand{height:10mm;min-height:10mm;border-bottom:.55mm solid #168b36;display:flex;align-items:center;justify-content:flex-start;padding:0 0 .8mm;overflow:hidden}' +
-      '.re-label-brand img{display:block;width:100%;height:9mm;object-fit:contain;object-position:left center}' +
+      '.re-label-brand{height:13mm;min-height:13mm;border-bottom:.55mm solid #168b36;display:flex;align-items:center;justify-content:flex-start;padding:0 0 .8mm;overflow:hidden}' +
+      '.re-label-brand img{display:block;width:100%;height:12mm;object-fit:contain;object-position:left center}' +
+      '.logo-white{display:none!important}' +
       '.re-label-main{display:flex;align-items:stretch;gap:1.2mm;flex:1;min-height:0;padding:1.4mm 0}' +
       '.re-label-copy{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding-left:.3mm}' +
       '.re-label-copy h2{font-size:13pt;line-height:1.02;margin:0 0 1.3mm;font-weight:900;text-transform:uppercase;letter-spacing:-.25mm;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
@@ -111,9 +115,20 @@
       '.re-label-id b{font-size:9pt;line-height:1;color:#fff;letter-spacing:.2mm;white-space:nowrap}' +
       '.re-label-footer small{align-self:flex-end;font-size:4pt;color:#d1d5db;white-space:nowrap;padding:0 0 1mm}' +
       '.error{color:#991b1b;background:#fee2e2;padding:12px;margin:12px;font:14px Arial}' +
+      '.sheet.white .re-label{background:#fff;color:#000;border:.35mm solid #000;box-shadow:none}' +
+      '.sheet.white .logo-black{display:none!important}.sheet.white .logo-white{display:block!important}' +
+      '.sheet.white .re-label-brand{border-bottom:.3mm solid #000}' +
+      '.sheet.white .re-label-copy h2{color:#000}.sheet.white .re-label-copy p{color:#000;border-bottom:.3mm solid #000}' +
+      '.sheet.white .re-label-divider{background:#000;width:.3mm;min-width:.3mm}' +
+      '.sheet.white .re-label-qr{padding:0;border-radius:0}' +
+      '.sheet.white .re-label-id{background:#fff;border:.35mm solid #000;clip-path:none;border-radius:1mm}' +
+      '.sheet.white .re-label-id span,.sheet.white .re-label-id b{color:#000}' +
+      '.sheet.white .re-label-footer small{color:#000}' +
+      '.styles{display:flex;gap:6px}.styles button{background:#fff;color:#14532d;border:2px solid #14532d}.styles button.on{background:#14532d;color:#fff}' +
       '@media print{.toolbar{display:none}.sheet{padding:0;gap:4mm}.re-label{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff}}' +
-      '</style></head><body><div class="toolbar"><span><b>Regency Events</b> · ' + entries.length + ' equipment label(s) · 50 × 50 mm</span><button onclick="window.print()">Print labels</button></div><main class="sheet">' + labels + '</main>' +
+      '</style></head><body><div class="toolbar"><span><b>Regency Events</b> · ' + entries.length + ' equipment label(s) · 50 × 50 mm</span><span class="styles"><button id="stBlack" onclick="setStyle(false)">Black label</button><button id="stWhite" onclick="setStyle(true)">White label (saves ink)</button></span><button onclick="window.print()">Print labels</button></div><main class="sheet">' + labels + '</main>' +
       '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>' +
+      'function setStyle(w){document.querySelector(".sheet").classList.toggle("white",w);document.getElementById("stWhite").classList.toggle("on",w);document.getElementById("stBlack").classList.toggle("on",!w);try{localStorage.setItem("re_label_style",w?"white":"black")}catch(e){}}window.addEventListener("DOMContentLoaded",function(){var w=false;try{w=localStorage.getItem("re_label_style")==="white"}catch(e){}setStyle(w)});' +
       'window.addEventListener("load",function(){var nodes=document.querySelectorAll(".re-qr");if(!window.QRCode){document.body.insertAdjacentHTML("afterbegin","<div class=error>QR library could not load. Please reconnect to the internet and reopen the labels.</div>");return;}nodes.forEach(function(node){new QRCode(node,{text:node.getAttribute("data-qr"),width:220,height:220,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});});});' +
       '<\/script></body></html>';
     win.document.open();
