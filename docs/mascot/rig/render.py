@@ -126,6 +126,10 @@ SEQ={0:[('horns','point_up')],1:[('palm','hip'),('shrug','palm'),('thumb','hip')
 4:[('point','hip'),('horns','palm')],5:[('thumb','fist'),('point','hip'),('palm','palm')],6:[('wave','hip'),('shrug','palm')],7:[('point','hip'),('palm','hip'),('point','fist')],
 8:[('point','fist'),('palm','palm')],9:[('point','hip'),('shrug','fist')],10:[('point','fist'),('palm','palm')],11:[('point','hip'),('thumb','fist')],12:[('horns','hip'),('palm','palm'),('thumb','hip')],
 13:[('shrug','palm'),('point','hip')],14:[('palm','hip'),('thumb','point'),('point','fist')],15:[('point','hip'),('shrug','palm'),('thumb','fist')],16:[('palm','hip'),('thumb','fist')],17:[('horns','hip'),('thumb','palm'),('wave','palm'),('wave','fist')]}
+_O=SEQ;SEQ={k:v for k,v in _O.items() if k<6}
+SEQ[6]=[('thumb','palm'),('shrug','palm')];SEQ.update({k+1:v for k,v in _O.items() if 6<=k<14})
+SEQ[15]=[('horns','hip'),('point','fist'),('palm','palm')];SEQ[16]=[('point','hip'),('thumb','fist'),('palm','palm'),('point','hip')]
+SEQ.update({k+3:v for k,v in _O.items() if k>=14})
 EV={'R':[(-9,'wave')],'L':[(-9,'fist')]}
 def add(side,t,a):
     if EV[side][-1][1]!=a:EV[side].append((t,a))
@@ -178,11 +182,11 @@ def casey(img,t):
     i=max(k for k,s in enumerate(S) if s['start']<=t);bt=float(at(beat,t));m=at(tr,t)
     # little hop on some scene changes
     hop=0;sq=0
-    if 0<i<17:
+    if 0<i<20:
         q=(t-S[i]['start']-.1)/.42
         if 0<q<1 and 'img' not in S[i]:hop=-46*math.sin(math.pi*q)
         sq=.045*spring(t-S[i]['start']-.52,16,8)-.03*math.sin(math.pi*min(1,max(0,(t-S[i]['start']+.12)/.22)))
-    if t>=S[17]['start'] and OUT-2.2<t<OUT-1.3:q=(t-OUT+2.2)/.9;hop=-60*abs(math.sin(math.pi*2*q))*(1-.4*q)
+    if t>=S[20]['start'] and OUT-2.2<t<OUT-1.3:q=(t-OUT+2.2)/.9;hop=-60*abs(math.sin(math.pi*2*q))*(1-.4*q)
     ph=2*math.pi*t/.92;push=math.sin(ph)
     lean=max(-9,min(9,vx*.0065))+(-11*spring(t-BR,8,4.2) if t>BR else 0)
     bob=7*math.sin(t*2.5)-9*bt+9*(1-math.cos(2*ph))/2*sk*going
@@ -224,7 +228,7 @@ def casey(img,t):
             vx_,vy_=300+900*rng.random(),-520*rng.random()-60;px,py=x+240*z+vx_*q*.6,y-12+vy_*q+1300*q*q
             if py<y+10:cv2.circle(img,(int(px*16),int(py*16)),int((2+4*rng.random())*16),(.75,1,.85),-1,cv2.LINE_AA,4)
 def scene(img,t,i,back_):
-    s=S[i];u=t-s['start'];rem=s['start']+s['t']-t;op=ss(u/.35)*(ss(rem/.25) if i<17 else 1)
+    s=S[i];u=t-s['start'];rem=s['start']+s['t']-t;op=ss(u/.35)*(ss(rem/.25) if i<20 else 1)
     if op<=0:return
     if back_:
         ti=el(f't{i}');blend(img,ti,0,70-40*(1-ss(u/.45)),op)
