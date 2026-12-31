@@ -1,0 +1,387 @@
+1
+00:00:01,200 --> 00:00:01,610
+Wotcher!
+
+2
+00:00:01,660 --> 00:00:02,185
+I'm Casey,
+
+3
+00:00:02,235 --> 00:00:03,106
+the flight case,
+
+4
+00:00:03,156 --> 00:00:05,406
+and welcome to Regency Events Backstage!
+
+5
+00:00:08,000 --> 00:00:09,750
+While you wait for a director to approve
+
+6
+00:00:09,800 --> 00:00:10,334
+your account,
+
+7
+00:00:10,384 --> 00:00:12,224
+here's the most important part of the app:
+
+8
+00:00:12,274 --> 00:00:13,034
+Health and Safety.
+
+9
+00:00:13,084 --> 00:00:14,203
+Then I'll show you around.
+
+10
+00:00:16,800 --> 00:00:17,237
+To find it,
+
+11
+00:00:17,287 --> 00:00:19,098
+open your profile and choose My Health and
+
+12
+00:00:19,148 --> 00:00:19,408
+Safety.
+
+13
+00:00:19,458 --> 00:00:19,895
+At the top,
+
+14
+00:00:19,945 --> 00:00:21,401
+you'll see your training progress,
+
+15
+00:00:21,451 --> 00:00:22,597
+for example two out of ten.
+
+16
+00:00:25,100 --> 00:00:26,548
+You need to read every document,
+
+17
+00:00:26,598 --> 00:00:27,998
+and watch every training video,
+
+18
+00:00:28,048 --> 00:00:28,934
+all the way through.
+
+19
+00:00:28,984 --> 00:00:29,636
+Take your time.
+
+20
+00:00:29,686 --> 00:00:31,602
+It's there to keep you and everyone around
+
+21
+00:00:31,652 --> 00:00:32,023
+you safe.
+
+22
+00:00:34,600 --> 00:00:35,835
+When you've finished an item,
+
+23
+00:00:35,885 --> 00:00:37,475
+tap the confirm button underneath it,
+
+24
+00:00:37,525 --> 00:00:38,982
+and then confirm again when asked.
+
+25
+00:00:39,032 --> 00:00:40,710
+Only confirm once you've really read or
+
+26
+00:00:40,760 --> 00:00:41,197
+watched it,
+
+27
+00:00:41,247 --> 00:00:42,394
+because it can't be undone.
+
+28
+00:00:44,900 --> 00:00:46,059
+Once every item is done,
+
+29
+00:00:46,109 --> 00:00:47,721
+a final button appears: I Confirm
+
+30
+00:00:47,771 --> 00:00:49,786
+Completion of Health and Safety Training.
+
+31
+00:00:49,836 --> 00:00:50,743
+Tap it and confirm.
+
+32
+00:00:50,793 --> 00:00:52,557
+This is saved as a permanent record,
+
+33
+00:00:52,607 --> 00:00:54,017
+so it's worth doing properly.
+
+34
+00:00:56,600 --> 00:00:56,774
+Now,
+
+35
+00:00:56,824 --> 00:00:58,119
+finding your way around.
+
+36
+00:00:58,169 --> 00:01:00,137
+Along the bottom of the app are five
+
+37
+00:01:00,187 --> 00:01:00,586
+buttons.
+
+38
+00:01:03,100 --> 00:01:04,676
+Dashboard shows the calendar.
+
+39
+00:01:04,726 --> 00:01:05,742
+You can see events,
+
+40
+00:01:05,792 --> 00:01:07,256
+van hire and portaloo jobs,
+
+41
+00:01:07,306 --> 00:01:08,377
+by week or by month.
+
+42
+00:01:08,427 --> 00:01:09,779
+Tap a booking to open it.
+
+43
+00:01:12,300 --> 00:01:13,347
+Jobs lists every event,
+
+44
+00:01:13,397 --> 00:01:14,491
+with the earliest first.
+
+45
+00:01:14,541 --> 00:01:15,731
+Open one to see the dates,
+
+46
+00:01:15,781 --> 00:01:16,398
+who's working,
+
+47
+00:01:16,448 --> 00:01:17,018
+the vehicles,
+
+48
+00:01:17,068 --> 00:01:18,878
+and the build sheet of everything we're
+
+49
+00:01:18,928 --> 00:01:19,211
+taking.
+
+50
+00:01:21,800 --> 00:01:23,764
+Portaloo is for toilet hire and servicing,
+
+51
+00:01:23,814 --> 00:01:25,299
+with customers and site details.
+
+52
+00:01:25,349 --> 00:01:27,122
+Long-term hires are kept separate from
+
+53
+00:01:27,172 --> 00:01:27,458
+events.
+
+54
+00:01:30,000 --> 00:01:31,316
+Hire shows our vehicle fleet.
+
+55
+00:01:31,366 --> 00:01:32,682
+You can see what's available,
+
+56
+00:01:32,732 --> 00:01:34,425
+what's booked and what's out on hire,
+
+57
+00:01:34,475 --> 00:01:34,754
+by day,
+
+58
+00:01:34,804 --> 00:01:35,414
+week or month.
+
+59
+00:01:38,000 --> 00:01:39,937
+Dry Hire is for kit we borrow from other
+
+60
+00:01:39,987 --> 00:01:40,434
+suppliers.
+
+61
+00:01:40,484 --> 00:01:42,322
+It's kept separate from our own stock.
+
+62
+00:01:45,000 --> 00:01:46,064
+At the top is the bell.
+
+63
+00:01:46,114 --> 00:01:47,081
+It holds your alerts,
+
+64
+00:01:47,131 --> 00:01:48,437
+reminders and off-job tasks.
+
+65
+00:01:48,487 --> 00:01:50,229
+Allow notifications on your phone and
+
+66
+00:01:50,279 --> 00:01:52,167
+you'll hear about changes straight away.
+
+67
+00:01:54,700 --> 00:01:56,426
+The menu in the corner has everything
+
+68
+00:01:56,476 --> 00:01:56,667
+else.
+
+69
+00:01:56,717 --> 00:01:57,771
+Equipment and Vehicles,
+
+70
+00:01:57,821 --> 00:01:58,635
+the Crew Calendar,
+
+71
+00:01:58,685 --> 00:01:59,355
+Expense Claims,
+
+72
+00:01:59,405 --> 00:02:00,172
+Weather and Wind,
+
+73
+00:02:00,222 --> 00:02:01,036
+Health and Safety,
+
+74
+00:02:01,086 --> 00:02:01,900
+and App Tutorials,
+
+75
+00:02:01,950 --> 00:02:03,725
+with short guides for the common jobs.
+
+76
+00:02:06,300 --> 00:02:06,510
+Last,
+
+77
+00:02:06,560 --> 00:02:07,081
+your hours.
+
+78
+00:02:07,131 --> 00:02:09,056
+Open your profile and choose My Hours.
+
+79
+00:02:09,106 --> 00:02:10,979
+Your pay period runs from the twenty-
+
+80
+00:02:11,029 --> 00:02:12,434
+seventh to the twenty-sixth.
+
+81
+00:02:15,000 --> 00:02:15,629
+Tap Add Hours,
+
+82
+00:02:15,679 --> 00:02:16,308
+pick the date,
+
+83
+00:02:16,358 --> 00:02:18,151
+and enter your start and finish times.
+
+84
+00:02:18,201 --> 00:02:19,508
+Tick the jobs you worked on,
+
+85
+00:02:19,558 --> 00:02:20,381
+or mark a day off,
+
+86
+00:02:20,431 --> 00:02:21,351
+then save the shift.
+
+87
+00:02:21,401 --> 00:02:23,340
+You can edit a shift until you submit it.
+
+88
+00:02:25,900 --> 00:02:27,227
+At the end of the pay period,
+
+89
+00:02:27,277 --> 00:02:28,556
+check every day looks right,
+
+90
+00:02:28,606 --> 00:02:29,838
+then tap Submit Pay Period.
+
+91
+00:02:29,888 --> 00:02:30,787
+Once it's submitted,
+
+92
+00:02:30,837 --> 00:02:32,164
+you can't change those hours,
+
+93
+00:02:32,214 --> 00:02:33,113
+so check them first.
+
+94
+00:02:35,700 --> 00:02:36,597
+That's the tour.
+
+95
+00:02:36,647 --> 00:02:37,840
+Once you're approved,
+
+96
+00:02:37,890 --> 00:02:38,727
+you're all set.
+
+97
+00:02:38,777 --> 00:02:39,674
+See you on site!

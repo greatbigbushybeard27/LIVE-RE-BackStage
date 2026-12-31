@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 580">
+<defs>
+<linearGradient id="bodyt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34343c"/><stop offset=".5" stop-color="#18181d"/><stop offset="1" stop-color="#0b0b0e"/></linearGradient>
+<linearGradient id="alut" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f5f7"/><stop offset=".5" stop-color="#aeb3ba"/><stop offset="1" stop-color="#7c828a"/></linearGradient>
+</defs>
+<ellipse cx="200" cy="560" rx="150" ry="14" fill="#000" opacity=".35"/>
+<!-- wheels -->
+<g><rect x="108" y="420" width="14" height="40" fill="#8a9098"/><circle cx="115" cy="480" r="30" fill="#1a1a1e" stroke="#8a9098" stroke-width="6"/><circle cx="115" cy="480" r="10" fill="#8a9098"/></g>
+<g><rect x="278" y="420" width="14" height="40" fill="#8a9098"/><circle cx="285" cy="480" r="30" fill="#1a1a1e" stroke="#8a9098" stroke-width="6"/><circle cx="285" cy="480" r="10" fill="#8a9098"/></g>
+<path d="M70 290 C28 300 20 350 34 400" fill="none" stroke="#3b3b44" stroke-width="12" stroke-linecap="round"/><ellipse cx="34" cy="414" rx="22" ry="24" fill="#26262e" stroke="#14c35a" stroke-width="5"/><path d="M330 290 C372 300 380 350 366 400" fill="none" stroke="#3b3b44" stroke-width="12" stroke-linecap="round"/><ellipse cx="366" cy="414" rx="22" ry="24" fill="#26262e" stroke="#14c35a" stroke-width="5"/>
+<!-- case body -->
+<rect x="64" y="70" width="272" height="360" rx="14" fill="url(#bodyt)" stroke="#9aa0a8" stroke-width="5"/>
+<rect x="76" y="82" width="248" height="336" rx="8" fill="none" stroke="#2c2c33" stroke-width="3"/>
+<!-- aluminium edge trims -->
+<rect x="64" y="222" width="272" height="20" fill="url(#alut)"/>
+<rect x="64" y="222" width="272" height="3" fill="#fff" opacity=".6"/>
+<!-- top handle -->
+<path d="M160 70 v-18 q0 -14 14 -14 h52 q14 0 14 14 v18" fill="none" stroke="#9aa0a8" stroke-width="10" stroke-linecap="round"/>
+<!-- corners -->
+<g fill="url(#alut)" stroke="#6b7078" stroke-width="2">
+<path d="M64 70 h46 v14 h-32 v32 h-14z"/><path d="M336 70 h-46 v14 h32 v32 h14z"/>
+<path d="M64 430 h46 v-14 h-32 v-32 h-14z"/><path d="M336 430 h-46 v-14 h32 v-32 h14z"/></g>
+<g fill="#4a4f56"><circle cx="76" cy="82" r="3.5"/><circle cx="98" cy="82" r="3.5"/><circle cx="324" cy="82" r="3.5"/><circle cx="302" cy="82" r="3.5"/><circle cx="76" cy="418" r="3.5"/><circle cx="98" cy="418" r="3.5"/><circle cx="324" cy="418" r="3.5"/><circle cx="302" cy="418" r="3.5"/></g>
+<!-- latches (cheeks) -->
+<g><rect x="78" y="214" width="44" height="36" rx="6" fill="url(#alut)" stroke="#6b7078" stroke-width="2"/><rect x="88" y="222" width="24" height="20" rx="4" fill="#5d636b"/></g>
+<g><rect x="278" y="214" width="44" height="36" rx="6" fill="url(#alut)" stroke="#6b7078" stroke-width="2"/><rect x="288" y="222" width="24" height="20" rx="4" fill="#5d636b"/></g>
+<!-- eyes -->
+<circle cx="150" cy="152" r="30" fill="#fff" stroke="#9aa0a8" stroke-width="4"/><circle cx="250" cy="152" r="30" fill="#fff" stroke="#9aa0a8" stroke-width="4"/>
+<circle cx="156" cy="156" r="14" fill="#14301f"/><circle cx="256" cy="156" r="14" fill="#14301f"/>
+<circle cx="156" cy="156" r="7" fill="#000"/><circle cx="256" cy="156" r="7" fill="#000"/>
+<circle cx="161" cy="150" r="4" fill="#fff"/><circle cx="261" cy="150" r="4" fill="#fff"/>
+<!-- gaffer-tape eyebrows -->
+<g><rect x="118" y="104" width="64" height="16" rx="2" fill="#c9ccd1" transform="rotate(-13 150 112)"/><rect x="218" y="104" width="64" height="16" rx="2" fill="#c9ccd1" transform="rotate(13 250 112)"/></g>
+<!-- mouth in the lid seam -->
+<path d="M122 224 Q200 331.91999999999996 278 224 Q200 232 122 224Z" fill="#0a0a0c" stroke="#cfd3d8" stroke-width="3" stroke-linejoin="round"/><path d="M132 230 Q200 306.68 268 230 Q200 236 132 230Z" fill="#0f7a3a"/>
+<path d="M136 229 Q200 257.4 264 229" fill="none" stroke="#f2f2f2" stroke-width="7" stroke-dasharray="14 4" stroke-linecap="butt"/>
+<!-- stickers -->
+<g transform="rotate(-8 140 340)"><circle cx="140" cy="340" r="34" fill="#0f9d4a"/><circle cx="140" cy="340" r="29" fill="none" stroke="#fff" stroke-width="2"/><text x="140" y="349" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#fff">RE</text></g>
+<g transform="rotate(6 262 340)"><rect x="224" y="312" width="76" height="56" rx="6" fill="#f2c200"/><path d="M262 322 l-14 16 h9 v16 h10 v-16 h9z" fill="#111"/><text x="262" y="364" text-anchor="middle" font-family="Arial" font-weight="900" font-size="9" fill="#111">THIS WAY UP</text></g>
+<g transform="rotate(-4 200 392)"><rect x="166" y="380" width="68" height="22" rx="3" fill="#d9363e"/><text x="200" y="395" text-anchor="middle" font-family="Arial" font-weight="900" font-size="12" fill="#fff">FRAGILE</text></g>
+<!-- scuffs -->
+<path d="M96 120 l24 -10 M290 300 l22 6 M110 270 l18 4" stroke="#4a4a52" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>
