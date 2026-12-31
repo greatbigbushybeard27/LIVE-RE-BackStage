@@ -5,6 +5,22 @@
   'use strict';
   var GUIDES = [
     {
+      id: 'welcome-casey',
+      title: 'Welcome to Backstage, with Casey',
+      description: 'Casey the flight case shows you round the app.',
+      video: 'tutorials/welcome-casey.mp4?v=1',
+      poster: 'tutorials/welcome-casey.jpg?v=1',
+      length: '3:56',
+      stepsTitle: 'What Casey covers',
+      steps: [
+        '<b>Health & Safety:</b> tap your name, choose <b>My Health & Safety</b>, read or watch everything, and confirm each item.',
+        '<b>PPE:</b> if you have not been given yours yet, ask the boss.',
+        '<b>Getting around:</b> Dashboard, Jobs, Portaloo, Hire and Dry Hire, plus the bell and the menu.',
+        '<b>Crew requests:</b> open your profile and find <b>Available Shifts</b>, then tap <b>Accept Shift</b> or <b>Decline</b>.',
+        '<b>Hours:</b> open your profile, choose <b>My Hours</b>, add each shift, then submit your pay period.'
+      ]
+    },
+    {
       id: 'join-the-app',
       title: 'How to join the app (new crew)',
       description: 'Sign up from a QR code, wait for a director to approve you, and you are in.',
@@ -16,7 +32,7 @@
         'Open your phone\'s <b>camera</b>, point it at the code, and tap the link that appears. The app opens on a sign-up form.',
         'Type your <b>name</b> (as you want it on the crew list), your <b>email</b> and a <b>password</b>. Type the password a second time to confirm it, then tap <b>Request access</b>.',
         'If the app says to check your email, open the email (look in spam too), tap the link to confirm, then come back and log in with your email and password.',
-        'You will see <b>Waiting for approval</b>. Leave it open and let your director know you have signed up. You do not need to do anything else.',
+        'You will see <b>Waiting for approval</b>. Leave it open and let your director know you have signed up. While you wait, watch the welcome video from Casey.',
         'When a director approves you, the screen opens the app by itself. You can also tap <b>Check now</b>.',
         'Next time you open the app you will already be logged in. If you are ever logged out, tap <b>Log in / create cloud account</b> and use the same email and password. If you forget your password, tap <b>Forgot password?</b> there.'
       ],
@@ -57,7 +73,7 @@
       '<p class="muted" style="margin:0 0 10px">' + g.description + (g.length ? ' · Video ' + g.length : '') + '</p>' +
       '<video controls playsinline preload="none" poster="' + g.poster + '" style="width:100%;max-width:420px;border-radius:12px;background:#000;display:block;margin:0 auto 12px">' +
       '<source src="' + g.video + '" type="video/mp4">Your browser cannot play this video.</video>' +
-      '<details open><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">Step by step</summary>' +
+      '<details open><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">' + (g.stepsTitle || 'Step by step') + '</summary>' +
       '<ol style="padding-left:20px;margin:0 0 10px;line-height:1.5">' + g.steps.map(function(s){ return '<li style="margin-bottom:6px">' + s + '</li>'; }).join('') + '</ol>' +
       (g.tips && g.tips.length ? '<div class="small muted" style="margin-top:6px"><b>Good to know</b><ul style="padding-left:18px;margin:4px 0 0">' + g.tips.map(function(t){ return '<li style="margin-bottom:4px">' + t + '</li>'; }).join('') + '</ul></div>' : '') +
       '</details></div>';

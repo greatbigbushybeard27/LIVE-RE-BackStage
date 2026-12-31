@@ -76,12 +76,16 @@
   var pollTimer = null, checking = false;
   function showPending(name){
     var box = $('joinPending');
-    if (!box) { box = document.createElement('div'); box.id = 'joinPending'; box.className = 'login-overlay'; box.style.zIndex = '2147483000'; document.body.appendChild(box); }
-    box.innerHTML = '<div class="login-card"><div class="login-brand"><img src="regency-app-logo.png" alt="Regency Events"></div>' +
+    if (box) return;   // already showing: redrawing on every check would restart the welcome video
+    if (!box) { box = document.createElement('div'); box.id = 'joinPending'; box.className = 'login-overlay'; box.style.cssText = 'z-index:2147483000;overflow-y:auto;align-items:flex-start'; document.body.appendChild(box); }
+    box.innerHTML = '<div class="login-card" style="margin:auto"><div class="login-brand"><img src="regency-app-logo.png" alt="Regency Events"></div>' +
       '<h2>Waiting for approval</h2>' +
       '<p class="muted" style="text-align:center">Thanks' + (name ? ', <b>' + esc(name) + '</b>' : '') + '. A director needs to approve you before you can use the app.</p>' +
       '<p class="muted small" style="text-align:center">You can leave this screen open. It opens the app by itself as soon as you are approved.</p>' +
       '<div id="joinPendingMsg" class="small" style="text-align:center;margin:8px 0"></div>' +
+      '<h3 style="text-align:center;margin:12px 0 6px">🎬 While you wait, meet Casey</h3>' +
+      '<video id="joinWelcomeVideo" controls playsinline preload="none" poster="tutorials/welcome-casey.jpg?v=1" style="width:auto;max-width:100%;height:min(56vh,480px);aspect-ratio:9/16;border-radius:12px;background:#000;display:block;margin:0 auto 12px">' +
+      '<source src="tutorials/welcome-casey.mp4?v=1" type="video/mp4">Your browser cannot play this video.</video>' +
       '<button style="width:100%;margin:8px 0" onclick="checkJoinApproval(true)">Check now</button>' +
       '<button class="secondary" style="width:100%;margin:8px 0" onclick="joinPendingLogout()">Log out</button></div>';
     box.classList.remove('hidden');
@@ -96,11 +100,10 @@
       var res = await supabaseClient.rpc('backstage_is_member');
       if (res.error) { var m = $('joinPendingMsg'); if (m && manual) m.textContent = 'Could not check just now. Check your signal.'; schedule(); return; }
       if (res.data === true) {
-        var wasPending = !!$('joinPending');
-        hidePending();
-        if (wasPending) {
-          try { await ensureCloudCrew(); await cloudLoad(); await ensureCloudCrew(); render(); } catch (e) { console.warn('post-approval load', e); }
-        }
+        var wasPending = !!$('joinPending'), v = $('joinWelcomeVideo');
+        // Approved part-way through the welcome video: let them finish, or go in straight away.
+        if (wasPending && !manual && v && !v.paused && !v.ended) { showApproved(v); return; }
+        await enterApp(wasPending);
         return;
       }
       alertDirectors();
@@ -109,6 +112,22 @@
       var mm = $('joinPendingMsg'); if (mm && manual) mm.textContent = 'Not approved yet.';
       schedule();
     } finally { checking = false; }
+  }
+  async function enterApp(wasPending){
+    hidePending();
+    if (wasPending) {
+      try { await ensureCloudCrew(); await cloudLoad(); await ensureCloudCrew(); render(); } catch (e) { console.warn('post-approval load', e); }
+    }
+  }
+  function showApproved(v){
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    var m = $('joinPendingMsg'); if (!m || $('joinEnterApp')) return;
+    m.innerHTML = '<b>🎉 You are approved!</b> Finish the video, or go straight in.<button id="joinEnterApp" style="width:100%;margin:8px 0">Open the app</button>';
+    $('joinEnterApp').onclick = function(){ enterApp(true); };
+    v.addEventListener('ended', function(){
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){});
+      if ($('joinPending')) enterApp(true);
+    }, { once: true });
   }
   // Tell the directors' phones, once per account (the server also enforces once).
   async function alertDirectors(){
