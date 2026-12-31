@@ -1,0 +1,355 @@
+1
+00:00:03,399 --> 00:00:04,071
+Wotcher!
+
+2
+00:00:04,442 --> 00:00:05,795
+Casey here again.
+
+3
+00:00:05,905 --> 00:00:07,923
+This time it's all about Jobs: how
+
+4
+00:00:07,943 --> 00:00:10,020
+to find them, tick off the kit, and
+
+5
+00:00:10,040 --> 00:00:11,518
+keep the progress moving.
+
+6
+00:00:13,179 --> 00:00:15,120
+Tap Jobs at the bottom of the
+
+7
+00:00:15,140 --> 00:00:15,594
+screen.
+
+8
+00:00:15,766 --> 00:00:18,299
+Every event is listed here, with the
+
+9
+00:00:18,319 --> 00:00:19,363
+earliest first.
+
+10
+00:00:19,414 --> 00:00:21,159
+Just scroll down to find yours.
+
+11
+00:00:22,879 --> 00:00:25,052
+Each card gives you the basics.
+
+12
+00:00:25,263 --> 00:00:27,317
+There's the day you're on site,
+
+13
+00:00:27,337 --> 00:00:29,258
+the day of the event, and the
+
+14
+00:00:29,278 --> 00:00:30,060
+day it ends.
+
+15
+00:00:30,352 --> 00:00:32,787
+Below that, you've got the customer,
+
+16
+00:00:32,807 --> 00:00:35,242
+the vehicle, the location, and who's
+
+17
+00:00:35,262 --> 00:00:36,060
+on the crew.
+
+18
+00:00:37,761 --> 00:00:38,811
+Need directions?
+
+19
+00:00:38,883 --> 00:00:41,260
+If the job has a location saved, tap
+
+20
+00:00:41,280 --> 00:00:43,524
+Navigate, and it opens the spot in
+
+21
+00:00:43,544 --> 00:00:44,656
+What Three Words.
+
+22
+00:00:46,417 --> 00:00:49,040
+Now tap Open Job to see everything.
+
+23
+00:00:49,060 --> 00:00:51,532
+At the top is the overall status,
+
+24
+00:00:51,552 --> 00:00:54,174
+with a bar that fills up as the job
+
+25
+00:00:54,194 --> 00:00:55,079
+moves along.
+
+26
+00:00:55,290 --> 00:00:57,264
+Scroll right down to the bottom
+
+27
+00:00:57,284 --> 00:00:58,164
+for the notes.
+
+28
+00:00:58,396 --> 00:00:59,798
+Always read the notes!
+
+29
+00:01:01,457 --> 00:01:03,446
+The build sheet is your packing
+
+30
+00:01:03,466 --> 00:01:03,769
+list.
+
+31
+00:01:03,920 --> 00:01:05,970
+It's split into sections, like
+
+32
+00:01:05,990 --> 00:01:07,972
+Marquee, Power and Furniture.
+
+33
+00:01:08,402 --> 00:01:10,285
+Tap Show to open a section, and
+
+34
+00:01:10,305 --> 00:01:12,004
+you'll see each item and how
+
+35
+00:01:12,024 --> 00:01:12,864
+many you need.
+
+36
+00:01:14,584 --> 00:01:15,715
+Loading a marquee?
+
+37
+00:01:16,286 --> 00:01:18,562
+Every marquee item has a circle
+
+38
+00:01:18,582 --> 00:01:19,377
+next to it.
+
+39
+00:01:19,468 --> 00:01:21,716
+Once the full number is on the van,
+
+40
+00:01:21,736 --> 00:01:23,660
+tap the circle to tick it off.
+
+41
+00:01:23,689 --> 00:01:25,281
+Ticked one by mistake?
+
+42
+00:01:25,432 --> 00:01:26,882
+Just tap it again.
+
+43
+00:01:26,951 --> 00:01:28,577
+And only tick what you've
+
+44
+00:01:28,597 --> 00:01:29,894
+actually seen go on!
+
+45
+00:01:31,554 --> 00:01:33,269
+The other sections don't have
+
+46
+00:01:33,289 --> 00:01:34,227
+circles to tick.
+
+47
+00:01:34,316 --> 00:01:36,231
+So check the items and the numbers
+
+48
+00:01:36,251 --> 00:01:37,881
+against the list as you load.
+
+49
+00:01:39,620 --> 00:01:41,093
+Now for the progress.
+
+50
+00:01:41,162 --> 00:01:43,316
+Every section has four steps:
+
+51
+00:01:43,336 --> 00:01:45,415
+Not Started, Loading, Setup,
+
+52
+00:01:45,435 --> 00:01:46,390
+and Returned.
+
+53
+00:01:46,409 --> 00:01:48,122
+Just tap the step you're on.
+
+54
+00:01:48,272 --> 00:01:49,971
+So when you start loading the
+
+55
+00:01:49,991 --> 00:01:51,216
+marquee, tap Loading.
+
+56
+00:01:51,236 --> 00:01:53,033
+When it's up and ready on site,
+
+57
+00:01:53,053 --> 00:01:53,619
+tap Setup.
+
+58
+00:01:55,278 --> 00:01:56,390
+Here's a quick way.
+
+59
+00:01:56,840 --> 00:01:59,133
+You can tap the same steps on the
+
+60
+00:01:59,153 --> 00:02:01,585
+job card too, and the job pops open
+
+61
+00:02:01,605 --> 00:02:03,197
+to show you the change.
+
+62
+00:02:03,326 --> 00:02:05,410
+And remember, ticking items off
+
+63
+00:02:05,430 --> 00:02:07,581
+won't move the progress for you.
+
+64
+00:02:07,912 --> 00:02:09,273
+You need to do both.
+
+65
+00:02:10,932 --> 00:02:13,127
+The big bar works itself out.
+
+66
+00:02:13,176 --> 00:02:15,272
+When the first section starts, the
+
+67
+00:02:15,292 --> 00:02:16,391
+job shows Loading.
+
+68
+00:02:16,603 --> 00:02:18,819
+When every section is set up, it
+
+69
+00:02:18,839 --> 00:02:19,658
+shows Setup.
+
+70
+00:02:19,848 --> 00:02:22,031
+And once the end date has passed, it
+
+71
+00:02:22,051 --> 00:02:23,254
+changes to Packdown.
+
+72
+00:02:24,995 --> 00:02:26,846
+Now, this one's important!
+
+73
+00:02:26,956 --> 00:02:29,070
+Only tap Returned when that kit is
+
+74
+00:02:29,090 --> 00:02:30,890
+really back at the warehouse.
+
+75
+00:02:31,161 --> 00:02:33,090
+When the last section is marked
+
+76
+00:02:33,110 --> 00:02:35,291
+Returned, the whole job closes, and
+
+77
+00:02:35,311 --> 00:02:37,366
+all the kit goes back into stock.
+
+78
+00:02:39,026 --> 00:02:40,698
+Two more buttons to watch.
+
+79
+00:02:40,768 --> 00:02:43,206
+Complete closes the whole job, and
+
+80
+00:02:43,226 --> 00:02:45,230
+Remove takes an item off it.
+
+81
+00:02:45,251 --> 00:02:47,207
+If you're not sure, ask the
+
+82
+00:02:47,227 --> 00:02:48,013
+boss first!
+
+83
+00:02:49,712 --> 00:02:51,293
+So, quick recap!
+
+84
+00:02:51,313 --> 00:02:53,478
+Check your dates, read the notes,
+
+85
+00:02:53,498 --> 00:02:55,729
+tick off the marquee kit, and move
+
+86
+00:02:55,749 --> 00:02:57,648
+each section along as you go.
+
+87
+00:02:59,500 --> 00:03:00,342
+Nice one!
+
+88
+00:03:00,362 --> 00:03:02,811
+Keep those jobs moving, and I'll see
+
+89
+00:03:02,831 --> 00:03:03,634
+you on site!

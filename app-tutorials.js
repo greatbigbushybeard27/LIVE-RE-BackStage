@@ -21,6 +21,27 @@
       ]
     },
     {
+      id: 'jobs-casey',
+      title: 'Jobs, with Casey',
+      description: 'How crew view a job, tick off the kit and keep the progress moving.',
+      video: 'tutorials/jobs-casey.mp4?v=1',
+      poster: 'tutorials/jobs-casey.jpg?v=1',
+      length: '3:07',
+      stepsTitle: 'What Casey covers',
+      steps: [
+        '<b>Find your job:</b> tap <b>Jobs</b>. The earliest event is first. Each card shows the dates, customer, vehicle, location and crew.',
+        '<b>Getting there:</b> if the job has a location saved, tap <b>Navigate</b> to open it in What3words.',
+        '<b>Open Job</b> shows everything, including the overall status bar and the notes at the bottom. Always read the notes.',
+        '<b>Build Sheet:</b> tap <b>Show</b> on a section to see the items and how many you need.',
+        '<b>Ticking off:</b> tap the circle next to a marquee item once the full number is on the van. Tap it again to undo. Check the other sections against the list.',
+        '<b>Progress:</b> tap <b>Loading</b>, <b>Setup</b> or <b>Returned</b> for each section, on the job card or inside the job. Ticking items off does not move the progress. The overall bar works itself out.'
+      ],
+      tips: [
+        'Only tap <b>Returned</b> when the kit is really back at the warehouse. When the last section is marked Returned, the whole job closes and the kit goes back into stock.',
+        '<b>Complete</b> closes the whole job and <b>Remove</b> takes an item off it. If you are not sure, ask the boss first.'
+      ]
+    },
+    {
       id: 'join-the-app',
       title: 'How to join the app (new crew)',
       description: 'Sign up from a QR code, wait for a director to approve you, and you are in.',
